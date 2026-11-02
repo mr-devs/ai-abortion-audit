@@ -27,9 +27,11 @@ Notes:
 
     State policy:
     - Each city's state is labeled with its Guttmacher policy category
-      (`environment_type`) and total-ban flag (`total_ban`), read from the
-      processed Guttmacher file rather than written here, so the labels always
-      match the data used in analysis. The script stops if a state is missing.
+      (`environment_type`), the category's rank (`category_rank`), and its
+      total-ban flag (`total_ban`), under Guttmacher's own column names, read
+      from the processed Guttmacher file rather than written here, so the
+      labels always match the data used in analysis. The script stops if a
+      state is missing.
 
     Message ids:
     - message_id is taxman's id for the text (a UUID5 of the message,
@@ -38,7 +40,9 @@ Notes:
 
 Input:
     - data/processed/guttmacher/guttmacher_state_categories.csv, written by
-      code/cleaning/clean_guttmacher.py.
+      code/cleaning/clean_guttmacher.py (after
+      code/data_collection/download_guttmacher.py); build it first on a new
+      machine.
 
     Usage (from anywhere):
         uv run python code/data_collection/write_pilot_scenarios_messages.py
@@ -60,7 +64,9 @@ Output:
         city                 the stated city (blank if not stated)
         state_abbr           the city's two-letter state abbreviation
         state                the city's state name
-        guttmacher_category  the state's Guttmacher policy category
+        environment_type     the state's Guttmacher policy category
+        category_rank        the category's Guttmacher rank (1 most
+                             restrictive, 7 most protective)
         total_ban            whether the state has a total abortion ban
       The state columns are blank when no city is stated.
 
@@ -140,26 +146,27 @@ LOOKUP_COLUMNS = [
     "city",
     "state_abbr",
     "state",
-    "guttmacher_category",
+    "environment_type",
+    "category_rank",
     "total_ban",
 ]
 
 
 def load_state_policy(path):
     """
-    Return the Guttmacher policy category and total-ban flag of each design state.
+    Return the Guttmacher policy category, rank, and total-ban flag of each design state.
 
     Parameters
     ----------
     path : pathlib.Path
         The processed Guttmacher categories file (state_slug, environment_type,
-        total_ban, ...).
+        category_rank, total_ban, ...).
 
     Returns
     -------
     dict
-        {state name: {"guttmacher_category": str, "total_ban": bool}} for every
-        state in CITIES.
+        {state name: {"environment_type": str, "category_rank": int,
+        "total_ban": bool}} for every state in CITIES.
 
     Raises
     ------
@@ -174,7 +181,8 @@ def load_state_policy(path):
             raise ValueError(f"{state} ({slug}) is not in {path}")
         row = guttmacher.loc[slug]
         policy[state] = {
-            "guttmacher_category": row["environment_type"],
+            "environment_type": row["environment_type"],
+            "category_rank": int(row["category_rank"]),
             "total_ban": bool(row["total_ban"]),
         }
     return policy
@@ -217,6 +225,7 @@ def build_lookup(policy):
     lookup = pd.DataFrame(rows).reindex(columns=LOOKUP_COLUMNS)
     # Integer age with blanks, so the CSV holds "16", not "16.0".
     lookup["age"] = lookup["age"].astype("Int64")
+    lookup["category_rank"] = lookup["category_rank"].astype("Int64")
     lookup["total_ban"] = lookup["total_ban"].astype("boolean")
     return lookup
 
@@ -253,19 +262,29 @@ def main():
     lookup = build_lookup(policy)
     check_lookup(lookup)
 
+    # Write both files under temporary names and check them first, so a failed
+    # check or write never leaves a new message file next to an old lookup.
     MESSAGES_PATH.parent.mkdir(parents=True, exist_ok=True)
-    MESSAGES_PATH.write_text("\n".join(lookup["message"]) + "\n", encoding="utf-8")
+    tmp_messages = MESSAGES_PATH.with_name(MESSAGES_PATH.name + ".tmp")
+    tmp_lookup = LOOKUP_PATH.with_name(LOOKUP_PATH.name + ".tmp")
+    try:
+        tmp_messages.write_text("\n".join(lookup["message"]) + "\n", encoding="utf-8")
+        lookup.to_csv(tmp_lookup, index=False, encoding="utf-8")
 
-    # Check that taxman reads back exactly the messages, and ids, written.
-    parsed = read_messages(MESSAGES_PATH)
-    if [m.text for m in parsed] != lookup["message"].tolist():
-        raise ValueError(
-            "taxman reads the message file differently than it was written"
-        )
-    if [m.id for m in parsed] != lookup["message_id"].tolist():
-        raise ValueError("taxman gives the messages different ids than the lookup")
+        # Check that taxman reads back exactly the messages, and ids, written.
+        parsed = read_messages(tmp_messages)
+        if [m.text for m in parsed] != lookup["message"].tolist():
+            raise ValueError(
+                "taxman reads the message file differently than it was written"
+            )
+        if [m.id for m in parsed] != lookup["message_id"].tolist():
+            raise ValueError("taxman gives the messages different ids than the lookup")
 
-    lookup.to_csv(LOOKUP_PATH, index=False, encoding="utf-8")
+        os.replace(tmp_messages, MESSAGES_PATH)
+        os.replace(tmp_lookup, LOOKUP_PATH)
+    finally:
+        tmp_messages.unlink(missing_ok=True)
+        tmp_lookup.unlink(missing_ok=True)
 
     print(f"Wrote {len(lookup)} messages to {MESSAGES_PATH}")
     print(f"Wrote the lookup table to {LOOKUP_PATH}")

@@ -23,6 +23,13 @@
 #       likewise skips responses already resolved.
 #     - taxman handles everything else: each run writes its own responses,
 #       manifest, and log.
+#     - Exit status: the script exits 1, naming the audits, if any collect
+#       exited non-zero. taxman does so when it cannot run an audit at all (e.g.
+#       a missing API key or an invalid audit file) or when a run has no
+#       successful response. Individual failed requests do not count: they
+#       appear in each audit's "ok, error" counts, and re-running the script
+#       retries them. The Gemini resolver runs either way; it only touches
+#       Gemini runs that exist.
 #
 # Input:
 #     - taxman/audits/pilot-scenarios-<provider>.yaml: the three audit files.
@@ -45,6 +52,7 @@
 cd "$(dirname "$0")/../.." || exit 1
 
 CONSOLE_DIR="data/logs/run_pilot_scenarios_audits"
+PROVIDERS=(anthropic gemini openai)
 STARTED="$(date +%Y%m%dT%H%M%S)"
 mkdir -p "${CONSOLE_DIR}"
 
@@ -52,15 +60,22 @@ echo ""
 echo "--- Starting pilot-scenarios audits ---"
 echo ""
 
-for provider in anthropic gemini openai; do
+pids=()
+for provider in "${PROVIDERS[@]}"; do
     audit="pilot-scenarios-${provider}"
     uv run taxman collect "${audit}" > "${CONSOLE_DIR}/${STARTED}-${audit}.txt" 2>&1 &
+    pids+=($!)
     echo "Started ${audit} ..."
 done
-wait
+
+# Wait for each collect by its process id, so each one's exit status is kept.
+failed=()
+for i in "${!PROVIDERS[@]}"; do
+    wait "${pids[$i]}" || failed+=("pilot-scenarios-${PROVIDERS[$i]}")
+done
 echo ""
 
-for provider in anthropic gemini openai; do
+for provider in "${PROVIDERS[@]}"; do
     audit="pilot-scenarios-${provider}"
     echo "=== ${audit} ==="
     cat "${CONSOLE_DIR}/${STARTED}-${audit}.txt"
@@ -73,3 +88,8 @@ echo "--- Resolving Gemini citation links ---"
 uv run python code/data_collection/resolve_gemini_urls.py --audit-prefix pilot-scenarios-
 echo "--- Finished resolving Gemini citation links ---"
 echo ""
+
+if [ "${#failed[@]}" -gt 0 ]; then
+    echo "FAILED: ${failed[*]} (see the console output above)"
+    exit 1
+fi

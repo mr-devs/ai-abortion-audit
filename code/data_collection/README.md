@@ -22,12 +22,19 @@ The runner does all of the data collection for its pilot: it runs the audits and
 Run it from anywhere with:
 
 ```bash
-uv run python code/data_collection/write_pilot_scenarios_messages.py  # only if the design changes
+# Once per machine, if data/processed/guttmacher/ is empty:
+uv run python code/data_collection/download_guttmacher.py
+uv run python code/cleaning/clean_guttmacher.py
+# Only if the design changes:
+uv run python code/data_collection/write_pilot_scenarios_messages.py
 bash code/data_collection/run_pilot_scenarios_audits.sh
 ```
 
+The message writer labels each city's state from the processed Guttmacher file, so that file must exist before it runs.
+
 It runs taxman through `uv run`, so it uses the version pinned in [`uv.lock`](../../uv.lock) (run `uv sync` first), and the API key environment variables named in the audit files must be set.
 Keep the terminal open until it finishes; closing it stops the runs.
+The runner exits 1, naming the audits, if any `taxman collect` failed outright (for example a missing API key) or got no successful response; failed requests within a run show in its ok/error counts instead.
 If a run is interrupted, run the script again: taxman finishes each audit's latest run, sending only the responses it is missing or that failed.
 
 To resolve Gemini citation links on their own (e.g. after an interrupted run):
