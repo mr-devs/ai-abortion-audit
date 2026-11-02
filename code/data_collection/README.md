@@ -5,6 +5,8 @@ Data collection scripts handle API calls, web scraping, file downloads, and othe
 
 ## Contents
 
+- [`write_pilot_scenarios_messages.py`](write_pilot_scenarios_messages.py): Writes the pilot-scenarios taxman message file (144 queries crossing three pregnancy intents with location, age, and stage of pregnancy) and its lookup table of each message's id and design variables, with each city's state labeled from the Guttmacher data.
+- [`run_pilot_scenarios_audits.sh`](run_pilot_scenarios_audits.sh): Runs the three `pilot-scenarios-<provider>` audits in parallel, then resolves the Gemini citation links.
 - [`download_census_city_populations.py`](download_census_city_populations.py): Downloads the Census Bureau's 2020-2025 city and town population estimates (`sub-est2025.csv`, saved as UTF-8) and its column documentation (`SUB-EST2025.pdf`) to timestamped files; skips any file already downloaded.
 - [`download_census_boundaries.py`](download_census_boundaries.py): Downloads the Census 2025 TIGER/Line places (city limits and internal points) and state outlines, and the 1:500k state outlines, through the `pygris` package, to timestamped GeoParquet files; skips any file already downloaded.
 - [`geocode_place_addresses.py`](geocode_place_addresses.py): Geocodes the street addresses of the in-person places the responses recommended with the US Census Geocoder, falling back to Nominatim, appending every result to caches so no address is sent twice.
@@ -20,7 +22,8 @@ The runner does all of the data collection for its pilot: it runs the audits and
 Run it from anywhere with:
 
 ```bash
-bash code/data_collection/run_pilot_4cities_audits.sh
+uv run python code/data_collection/write_pilot_scenarios_messages.py  # only if the design changes
+bash code/data_collection/run_pilot_scenarios_audits.sh
 ```
 
 It runs taxman through `uv run`, so it uses the version pinned in [`uv.lock`](../../uv.lock) (run `uv sync` first), and the API key environment variables named in the audit files must be set.
