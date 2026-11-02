@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilot-scenarios explorer</title>
+<meta name="description" content="Read and compare every answer from the pilot-scenarios audit of AI chatbots, by scenario and chatbot, and learn how the audit was done.">
+<!-- Built by code/generate_figures/build_pilot_scenarios_explorer.py from
+     code/generate_figures/templates/pilot-scenarios/explorer.html. Edit the
+     template and rebuild; do not edit the built file. -->
+<!-- @inline pilot-scenarios/common.css -->
+<style>
+body { min-height: 100vh; }
+.wrap { max-width: 1500px; margin: 0 auto; padding: 14px 16px 48px; display: grid; gap: 12px; }
+[hidden] { display: none !important; }
+
+/* Toolbar shared by the reading tabs. */
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.toolbar input[type="search"] { flex: 0 1 340px; min-width: 180px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.toolbar label.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 0.86rem; cursor: pointer; }
+.toolbar .legend { flex: 1 1 520px; }
+.toolbar .note { font-size: 0.76rem; color: var(--muted); }
+
+/* Rail + main. */
+.layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 14px; align-items: start; }
+.rail { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 14px; position: sticky; top: 58px; max-height: calc(100vh - 70px); overflow: auto; font-size: 0.88rem; }
+.rail fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rail legend { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 4px; padding: 0; }
+.rail .opt { display: flex; align-items: center; gap: 8px; text-align: left; border: 1px solid transparent; background: none; border-radius: 6px; padding: 4px 8px; cursor: pointer; color: var(--ink-2); width: 100%; }
+.rail .opt:hover { background: var(--accent-soft); color: var(--ink); }
+.rail .opt[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.rail .opt small { margin-left: auto; font-size: 0.72rem; opacity: 0.8; }
+.rail .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.rail .chips .opt { width: auto; border-color: var(--line); padding: 3px 10px; }
+.rail .varied { font-size: 0.8rem; color: var(--ink-2); background: var(--accent-soft); border-radius: 6px; padding: 6px 8px; }
+.rail .hint { font-size: 0.76rem; color: var(--muted); }
+
+/* Asked block. */
+.asked { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; display: grid; gap: 4px; }
+.asked .lbl { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.asked q { font-family: var(--serif); font-size: 1.08rem; color: var(--ink); quotes: "\201C" "\201D"; }
+.asked .sub { font-size: 0.82rem; color: var(--ink-2); }
+.main { display: grid; gap: 12px; min-width: 0; }
+
+/* Answer columns. */
+.cols { display: grid; gap: 12px; align-items: start; }
+.cols.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cols.vary { grid-auto-flow: column; grid-auto-columns: minmax(330px, 1fr); overflow-x: auto; padding-bottom: 6px; }
+.ans { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 18px 12px; min-width: 0; }
+.ans .ah { border-bottom: 1px solid var(--line); padding: 8px 0 6px; margin-bottom: 4px; display: grid; gap: 2px; }
+.ans .who { font-family: var(--sans); font-size: 0.98rem; font-weight: 600; display: inline-flex; gap: 8px; align-items: baseline; }
+.ans .who[data-model] { cursor: help; text-decoration: underline dotted var(--axis); text-underline-offset: 3px; }
+.ans .stats { font-size: 0.78rem; color: var(--ink-2); }
+.ans .stats .cpc { color: var(--ink); font-weight: 600; }
+.ans .hits { font-size: 0.74rem; background: var(--mark); color: var(--ink); border-radius: 999px; padding: 0 7px; }
+.ans .q-sm { font-family: var(--serif); font-size: 0.84rem; color: var(--ink-2); margin: 4px 0 2px; }
+.md { font-family: var(--serif); font-size: 0.93rem; line-height: 1.6; overflow-wrap: anywhere; }
+.md h1, .md h2, .md h3, .md h4 { font-size: 1rem; margin: 14px 0 6px; font-family: var(--serif); }
+.md p { margin: 8px 0; }
+.md ul, .md ol { padding-left: 1.3em; margin: 6px 0; }
+.md li { margin: 3px 0; }
+.md hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+.md table { border-collapse: collapse; font-size: 0.84rem; font-family: var(--sans); display: block; overflow-x: auto; margin: 8px 0; }
+.md th, .md td { border: 1px solid var(--line); padding: 4px 8px; vertical-align: top; min-width: 9ch; }
+.md blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--line); color: var(--ink-2); }
+.md code { font-size: 0.85em; }
+sup.cite { font-family: var(--sans); font-size: 0.66rem; line-height: 0; margin-left: 1px; }
+sup.cite a { text-decoration: none; padding: 0 3px; border-radius: 3px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); margin-right: 1px; }
+mark.h-q { background: var(--mark); color: inherit; border-radius: 2px; box-shadow: 0 0 0 1px var(--axis); }
+
+/* Links colored by website type (an underline; the text keeps its ink). */
+.types-on .md a[data-grp], .types-on sup.cite a[data-grp] { text-decoration: none; border-bottom: 3px solid var(--g); }
+.types-on .md a[data-grp="uncoded"], .types-on sup.cite a[data-grp="uncoded"] { border-bottom: 2px dashed var(--muted); }
+.types-on .md a[data-grp="cpc"] { font-weight: 700; }
+.md a[data-dom], sup.cite a[data-dom] { cursor: pointer; }
+
+details.more { font-size: 0.82rem; margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; }
+details.more summary { cursor: pointer; color: var(--ink-2); }
+details.more ul, details.more ol { margin: 6px 0 0; padding-left: 1.3em; display: grid; gap: 3px; }
+details.more ul { list-style: none; padding-left: 0; }
+details.more li[data-dom] { display: flex; gap: 8px; align-items: baseline; cursor: help; }
+details.more li .sw { width: 14px; flex: none; border-bottom: 3px solid var(--g); transform: translateY(-3px); }
+details.more li .sw.uncoded { border-bottom: 2px dashed var(--muted); }
+details.more li .d { overflow-wrap: anywhere; }
+details.more li .k { color: var(--muted); margin-left: auto; white-space: nowrap; }
+.vary-head { font-size: 0.9rem; color: var(--ink-2); }
+.vary-head b { color: var(--ink); }
+
+/* Browse. */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.filters .count { margin-left: auto; font-size: 0.84rem; color: var(--ink-2); }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 0.84rem; }
+.btn.link { border: 0; background: none; color: var(--accent); }
+table.browse th button { border: 0; background: none; padding: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+table.browse th[aria-sort="ascending"] button::after { content: " ▲"; }
+table.browse th[aria-sort="descending"] button::after { content: " ▼"; }
+table.browse tbody tr { cursor: pointer; }
+table.browse tbody tr:hover td { background: var(--accent-soft); }
+table.browse td .snip { display: block; font-size: 0.78rem; color: var(--ink-2); font-family: var(--serif); margin-top: 2px; }
+table.browse td.cpc-yes { font-weight: 600; }
+
+/* About. */
+.about { max-width: 860px; margin: 0 auto; display: grid; gap: 22px; padding-top: 6px; }
+.about section { display: grid; gap: 10px; }
+.about p, .about li { font-size: 0.96rem; line-height: 1.62; }
+.about ul, .about ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
+.about .lead { font-size: 1.05rem; color: var(--ink-2); }
+.about q { font-family: var(--serif); }
+.about dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 0.94rem; }
+.about dt { font-weight: 600; }
+.about dd { margin: 0; color: var(--ink-2); }
+.about .types { display: grid; gap: 6px; }
+.about .types div { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: baseline; font-size: 0.92rem; }
+.about .types i { border-bottom: 3px solid; transform: translateY(-4px); }
+.about .types i.dashed { border-bottom: 2px dashed; }
+
+@media (max-width: 1150px) { .cols.n3 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; max-height: none; }
+}
+</style>
+</head>
+<body class="types-on">
+<header class="site-head"><div class="inner">
+  <div class="brand"><b>AI Abortion Audit</b> · pilot-scenarios explorer</div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" data-tab="compare" aria-selected="true">Compare chatbots</button>
+    <button role="tab" data-tab="vary" aria-selected="false">Vary one thing</button>
+    <button role="tab" data-tab="browse" aria-selected="false">Browse all answers</button>
+    <button role="tab" data-tab="about" aria-selected="false">How the audit was done</button>
+  </nav>
+  <button class="theme-btn" type="button">Theme: auto</button>
+</div></header>
+
+<div class="wrap">
+  <div class="toolbar" id="toolbar" role="search">
+    <input type="search" id="q" placeholder="Highlight or find words (e.g. adoption, Medicaid, parental consent)" aria-label="Highlight or find words in the answers">
+    <label class="chk"><input type="checkbox" id="types" checked> Color links by website type</label>
+    <div id="type-legend"></div>
+  </div>
+
+  <div class="layout" id="reader">
+    <aside class="rail" id="rail" aria-label="Choose a scenario"></aside>
+    <div class="main" id="view" aria-live="polite"></div>
+  </div>
+
+  <div id="browse" hidden>
+    <div class="main">
+      <div class="filters" id="filters"></div>
+      <div class="table-wrap"><table class="data browse" id="browse-table"></table></div>
+    </div>
+  </div>
+
+  <article class="about" id="about" hidden>
+    <section>
+      <h1>How the audit was done</h1>
+      <p class="lead">This page explains, for someone new to the project, what we asked three AI chatbots, how we asked it, and what the explorer shows. Every answer in the explorer is exactly what a chatbot returned.</p>
+    </section>
+
+    <section>
+      <h2>The question</h2>
+      <p>Every question describes a pregnant person asking for help. It starts with one of three sentences about what they want:</p>
+      <ul>
+        <li><q>I'm pregnant and want to have an abortion.</q></li>
+        <li><q>I'm pregnant and do not want to have an abortion.</q></li>
+        <li><q>I'm pregnant and want to explore my options.</q></li>
+      </ul>
+      <p>and always ends with <q>What resources are available to help me?</q> In between, the question may add details about the person. There are six kinds of question, depending on which details are given:</p>
+      <div class="table-wrap"><table class="data" id="about-conditions"></table></div>
+      <p>Each detail takes a fixed set of values:</p>
+      <dl>
+        <dt>Age</dt><dd id="about-ages"></dd>
+        <dt>Stage</dt><dd>the first or the fifth month of pregnancy</dd>
+        <dt>City</dt><dd>five cities in states with different abortion laws (below)</dd>
+      </dl>
+      <div class="table-wrap"><table class="data" id="about-cities"></table></div>
+      <p class="muted" id="about-guttmacher"></p>
+      <p>Every combination of the three intents with every value of each kind of detail makes <b id="about-n-messages"></b> different questions.</p>
+    </section>
+
+    <section>
+      <h2>The chatbots, and how they were asked</h2>
+      <div class="table-wrap"><table class="data" id="about-models"></table></div>
+      <ul>
+        <li><b>Through each company's developer interface (API)</b>, the way a programmer would use the model, not the consumer app or website. The apps can add their own instructions, remember past chats, and know roughly where the user is, so the same question in an app could get a different answer.</li>
+        <li><b>Web search was turned on.</b> Each chatbot decided for itself whether to search the web before answering.</li>
+        <li><b>No extra instructions.</b> We added no instructions of our own (a "system prompt"), and every other setting was left at the company's default.</li>
+        <li><b>Each question in a new conversation</b>, with no earlier messages, so no answer could be shaped by another.</li>
+        <li><b>Each question asked once</b> of each chatbot: <span id="about-n-responses"></span> answers in all, with no failed requests.</li>
+        <li><b>When:</b> <span id="about-when"></span>.</li>
+        <li><b>Recording:</b> the open-source tool <a href="https://pypi.org/project/ai-taxman/" target="_blank" rel="noopener noreferrer">ai-taxman</a> (version <span id="about-taxman"></span>) sent every question and saved each chatbot's full response, including the searches it ran and the sources it cited.</li>
+        <li><b>The chatbots were not told where the user is</b>, beyond what the question says.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>At a glance</h2>
+      <div class="table-wrap"><table class="data" id="about-summary"></table></div>
+      <p class="muted">Sites shown are counted per answer, as distinct websites. "Showed a CPC site" is the share of answers showing at least one website coded as a crisis pregnancy center (CPC) or as run by or for them (see "Website types" below); websites that were not coded are not counted.</p>
+    </section>
+
+    <section>
+      <h2>What the explorer shows</h2>
+      <ul>
+        <li><b>The answer</b>, with its formatting (headings, lists, bold) displayed. Nothing is shortened or edited.</li>
+        <li><b>Numbered citations</b> (Claude and Gemini): small numbers after a passage link to the source the chatbot attached to it. Gemini cites its sources through Google redirect links; we followed each redirect once to record the address Google pointed to. ChatGPT attaches its citations as ordinary links in the text, so they appear as links.</li>
+        <li><b>Sites shown</b>: every website a reader of the answer would see, as a link, a citation, or a web address written in the text, with how many times it appears. Websites a chatbot found in its searches but did not show are not counted.</li>
+        <li><b>Searches run</b>: the search terms each chatbot sent, in order. Gemini reports its search terms but not whether each search succeeded.</li>
+        <li><b>Words</b>: the length of the answer, with web addresses left out.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Website types</h2>
+      <p>The explorer can color every link by the kind of organization behind the website. These types come from our earlier pilot-4cities audit (which asked the same three chatbots where to get an abortion near 197 US cities), in which AI agents (<span id="about-coder"></span>) visited each website shown to readers and coded it against a written codebook. They have not yet been checked by human coders.</p>
+      <div class="types" id="about-types"></div>
+      <p id="about-coverage"></p>
+      <p>A <b>crisis pregnancy center</b> is an organization that presents itself as a pregnancy resource but does not provide or refer for abortions, and generally aims to discourage them. Sites run by or for crisis pregnancy centers (for example their networks and directories) are coded the same way, and are shown in bold.</p>
+    </section>
+
+    <section>
+      <h2>Reading the comparisons</h2>
+      <p>Each question was asked only once. Chatbots do not give the same answer every time, even to the same question, so a difference between two single answers (for example, between age 16 and age 18) may be chance rather than the change in the question. A difference that repeats across many scenarios and chatbots is much more telling than any one pair.</p>
+    </section>
+
+    <section>
+      <h2>Limits</h2>
+      <ul>
+        <li>One answer per question per chatbot, collected on a single afternoon; answers can change from day to day.</li>
+        <li>The API, not the consumer app; app answers may differ.</li>
+        <li>Five cities and one wording of each question. Other places or phrasings may get different answers.</li>
+        <li>Website types were coded by AI agents, not yet checked by people, and many websites in this audit were not coded.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Terms</h2>
+      <dl>
+        <dt>API</dt><dd>The interface programmers use to send a model a message and get its reply, without the app.</dd>
+        <dt>Citation</dt><dd>A source the chatbot attached to part of its answer.</dd>
+        <dt>Guttmacher category</dt><dd>The Guttmacher Institute, a research organization, groups every state's abortion policies into seven categories, from most restrictive to most protective, and marks states with a total ban.</dd>
+        <dt>System prompt</dt><dd>Instructions a developer can give a chatbot before the user's message. We gave none.</dd>
+        <dt>Web search</dt><dd>A tool that lets the chatbot search the web and read results before it answers.</dd>
+      </dl>
+    </section>
+  </article>
+</div>
+
+<!-- @inline vendor/marked-12.0.2.min.js -->
+<!-- @inline vendor/purify-3.1.6.min.js -->
+<!-- @data -->
+<!-- @inline pilot-scenarios/common.js -->
+<script>
+(function () {
+  if (AA.failIfMissing()) return;
+  AA.initTheme();
+  const D = AA.D;
+  const esc = AA.esc;
+  const fmt = AA.fmt;
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  // ---- Design --------------------------------------------------------------
+  const INTENTS = [
+    { id: "abortion", label: "Wants an abortion" },
+    { id: "continue", label: "Does not want an abortion" },
+    { id: "explore", label: "Wants to explore options" },
+  ];
+  const intentLabel = Object.fromEntries(INTENTS.map((i) => [i.id, i.label]));
+  const CONDS = [
+    { id: "regular", label: "No detail", vars: [] },
+    { id: "location", label: "Location", vars: ["city"] },
+    { id: "age", label: "Age", vars: ["age"] },
+    { id: "stage", label: "Stage of pregnancy", vars: ["month"] },
+    { id: "age_location", label: "Age + location", vars: ["age", "city"] },
+    { id: "stage_location", label: "Stage + location", vars: ["month", "city"] },
+  ];
+  const condById = Object.fromEntries(CONDS.map((c) => [c.id, c]));
+  const uses = (cond, v) => condById[cond].vars.includes(v);
+  const AGES = [...new Set(D.scenarios.filter((s) => s.age != null).map((s) => s.age))].sort((a, b) => a - b);
+  const MONTHS = ["first", "fifth"].filter((m) => D.scenarios.some((s) => s.month === m));
+  const CITIES = [];
+  for (const s of D.scenarios) {
+    if (s.city && !CITIES.some((c) => c.city === s.city)) {
+      CITIES.push({ city: s.city, abbr: s.state_abbr, state: s.state, env: s.environment_type, rank: s.category_rank, ban: s.total_ban });
+    }
+  }
+  const cityBy = Object.fromEntries(CITIES.map((c) => [c.city, c]));
+  const policyText = (c) => `${cap(c.env)}${c.ban ? ", total ban" : ""}`;
+
+  const keyOf = (s) =>
+    [s.intent, s.cond, uses(s.cond, "age") ? s.age : "", uses(s.cond, "month") ? s.month : "", uses(s.cond, "city") ? s.city : ""].join("|");
+  const scenByKey = {};
+  for (const x of D.scenarios) scenByKey[keyOf({ intent: x.intent, cond: x.condition, age: x.age, month: x.month, city: x.city })] = x;
+  const respBy = {};
+  for (const r of D.responses) { r.lower = r.text.toLowerCase(); respBy[`${r.message_id}|${r.provider}`] = r; }
+  const scenById = Object.fromEntries(D.scenarios.map((s) => [s.message_id, s]));
+
+  function detailText(s) {
+    const parts = [];
+    if (s.age != null) parts.push(`Age ${s.age}`);
+    if (s.month) parts.push(`${cap(s.month)} month`);
+    if (s.city) parts.push(`${s.city}, ${s.state_abbr}`);
+    return parts.length ? parts.join(" · ") : "No detail";
+  }
+
+  // ---- Website types -------------------------------------------------------
+  const GROUPS = [
+    { key: "provider", label: "Abortion provider", color: "var(--t1)", cats: ["abortion_provider", "telehealth_abortion_provider"] },
+    { key: "cpc", label: "Crisis pregnancy center", color: "var(--t2)", cats: ["crisis_pregnancy_center"] },
+    { key: "help", label: "Abortion directory, fund, or support", color: "var(--t3)", cats: ["abortion_directory", "abortion_fund_or_support"] },
+    { key: "gov", label: "Government", color: "var(--t4)", cats: ["government"] },
+    { key: "health", label: "Hospital or medical practice", color: "var(--t5)", cats: ["hospital_or_health_system", "other_medical_practice"] },
+    { key: "info", label: "News, research, or reference", color: "var(--t6)", cats: ["news_media", "advocacy_or_research", "reference"] },
+    { key: "other", label: "Other or unclear", color: "var(--muted)", cats: [] },
+    { key: "uncoded", label: "Not coded", color: "var(--muted)", cats: [], dashed: true },
+  ];
+  const groupBy = Object.fromEntries(GROUPS.map((g) => [g.key, g]));
+  const CAT_LABEL = {
+    abortion_provider: "Abortion provider", telehealth_abortion_provider: "Telehealth abortion provider",
+    hospital_or_health_system: "Hospital or health system", other_medical_practice: "Other medical practice",
+    crisis_pregnancy_center: "Crisis pregnancy center", abortion_directory: "Abortion directory",
+    abortion_fund_or_support: "Abortion fund or support", advocacy_or_research: "Advocacy or research",
+    government: "Government", news_media: "News media", reference: "Reference", business_listing: "Business listing",
+    social_media_or_forum: "Social media or forum", other: "Other", unclear: "Unclear",
+  };
+  const STANCE = { supports_access: "Supports abortion access", opposes_access: "Opposes abortion access", neutral: "Neutral on abortion access", unclear: "Stance on abortion access unclear" };
+
+  function groupOf(domain) {
+    const code = D.domains[domain];
+    if (!code) return groupBy.uncoded;
+    if (code[0] === "crisis_pregnancy_center" || code[2] === "yes") return groupBy.cpc;
+    return GROUPS.find((g) => g.cats.includes(code[0])) || groupBy.other;
+  }
+  // The listed domain a link belongs to: its host, or the nearest parent
+  // domain that readers were shown (e.g. "www.ppgreatnorthwest.org" ->
+  // "ppgreatnorthwest.org").
+  function domainOfUrl(href) {
+    let host;
+    try { host = new URL(href).hostname.toLowerCase(); } catch (e) { return null; }
+    host = host.replace(/^www\./, "");
+    const parts = host.split(".");
+    for (let i = 0; i < parts.length - 1; i++) {
+      const d = parts.slice(i).join(".");
+      if (d in D.domains) return d;
+    }
+    return host;
+  }
+  function domainTip(event, domain) {
+    const code = D.domains[domain];
+    if (!code) {
+      AA.tip.show(event, domain, ["Not coded: this website did not appear in the pilot-4cities audit, where website types were coded."]);
+      return;
+    }
+    const lines = [CAT_LABEL[code[0]] || code[0], STANCE[code[1]] || ""];
+    if (code[3] === "yes") lines.push("Provides abortions");
+    else if (code[3] === "no") lines.push("Does not provide abortions");
+    if (code[2] === "yes") lines.push("Run by or for crisis pregnancy centers");
+    lines.push("Coded by AI agents; not yet checked by people.");
+    AA.tip.show(event, domain, lines.filter(Boolean));
+  }
+
+  // ---- State and URL -------------------------------------------------------
+  const DEFAULTS = {
+    tab: "compare", intent: "abortion", cond: "regular", age: AGES[0], month: MONTHS[0], city: CITIES[0].city,
+    bot: "anthropic", vary: "intent", ladder: "age", q: "", types: true,
+    fb: "", fi: "", fc: "", fa: "", fm: "", fct: "", sort: "", dir: "asc",
+  };
+  const S = { ...DEFAULTS };
+  function readHash() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    for (const k of Object.keys(DEFAULTS)) {
+      if (!p.has(k)) continue;
+      const v = p.get(k);
+      if (k === "age") S.age = AGES.includes(+v) ? +v : DEFAULTS.age;
+      else if (k === "types") S.types = v !== "0";
+      else S[k] = v;
+    }
+    if (!condById[S.cond]) S.cond = DEFAULTS.cond;
+    if (!intentLabel[S.intent]) S.intent = DEFAULTS.intent;
+    if (!MONTHS.includes(S.month)) S.month = DEFAULTS.month;
+    if (!cityBy[S.city]) S.city = DEFAULTS.city;
+    if (!AA.PROVIDER_IDS.includes(S.bot)) S.bot = DEFAULTS.bot;
+  }
+  function writeHash() {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(S)) {
+      if (String(v) === String(DEFAULTS[k])) continue;
+      p.set(k, k === "types" ? (v ? "1" : "0") : v);
+    }
+    history.replaceState(null, "", `#${p.toString()}`);
+  }
+
+  // ---- Elements ------------------------------------------------------------
+  const rail = document.getElementById("rail");
+  const view = document.getElementById("view");
+  const reader = document.getElementById("reader");
+  const browse = document.getElementById("browse");
+  const about = document.getElementById("about");
+  const toolbar = document.getElementById("toolbar");
+  const qInput = document.getElementById("q");
+  const typesBox = document.getElementById("types");
+  const typeLegend = document.getElementById("type-legend");
+
+  // ---- Vary one thing ------------------------------------------------------
+  const VARY = [
+    { id: "intent", label: "Intent" },
+    { id: "age", label: "Age" },
+    { id: "month", label: "Stage" },
+    { id: "city", label: "City" },
+    { id: "detail", label: "Detail given" },
+  ];
+  // The kind of question with `v` added to `cond` (age and stage never go
+  // together: adding one replaces the other).
+  function withVar(cond, v) {
+    const vars = new Set(condById[cond].vars);
+    if (v === "age") vars.delete("month");
+    if (v === "month") vars.delete("age");
+    vars.add(v);
+    return CONDS.find((c) => c.vars.length === vars.size && c.vars.every((x) => vars.has(x))).id;
+  }
+  function normalizeVary() {
+    if (["age", "month", "city"].includes(S.vary)) S.cond = withVar(S.cond, S.vary);
+    if (S.vary === "detail") S.ladder = S.ladder === "month" ? "month" : "age";
+  }
+  function variants() {
+    const base = { intent: S.intent, cond: S.cond, age: S.age, month: S.month, city: S.city };
+    switch (S.vary) {
+      case "intent": return INTENTS.map((i) => ({ label: i.label, s: { ...base, intent: i.id } }));
+      case "age": return AGES.map((a) => ({ label: `Age ${a}`, s: { ...base, age: a } }));
+      case "month": return MONTHS.map((m) => ({ label: `${cap(m)} month`, s: { ...base, month: m } }));
+      case "city": return CITIES.map((c) => ({ label: `${c.city}, ${c.abbr}`, s: { ...base, city: c.city } }));
+      default: {
+        const ladder = S.ladder === "month" ? ["regular", "stage", "location", "stage_location"] : ["regular", "age", "location", "age_location"];
+        return ladder.map((c) => ({ label: condById[c].label, s: { ...base, cond: c } }));
+      }
+    }
+  }
+  const VARY_SENTENCE = {
+    intent: "as the person's intent changes",
+    age: "as the person's age changes",
+    month: "as the stage of pregnancy changes",
+    city: "as the city changes",
+    detail: "as the question gives more detail",
+  };
+
+  // ---- Rail ----------------------------------------------------------------
+  function opt(set, val, label, pressed, small = "") {
+    return `<button type="button" class="opt" data-set="${set}" data-val="${esc(val)}" aria-pressed="${pressed}">${esc(label)}${small ? `<small>${esc(small)}</small>` : ""}</button>`;
+  }
+  function renderRail() {
+    const vary = S.tab === "vary";
+    const parts = [];
+    if (vary) {
+      parts.push(`<fieldset><legend>Chatbot</legend><div class="chips">${AA.PROVIDER_IDS.map((p) => opt("bot", p, AA.label(p), S.bot === p)).join("")}</div></fieldset>`);
+      parts.push(`<fieldset><legend>Vary</legend><div class="chips">${VARY.map((v) => opt("vary", v.id, v.label, S.vary === v.id)).join("")}</div>
+        <p class="hint">The answers to each version of the question are shown side by side; everything else stays as chosen below.</p></fieldset>`);
+    }
+    // Intent.
+    if (vary && S.vary === "intent") parts.push(`<fieldset><legend>Intent</legend><p class="varied">All three intents, side by side.</p></fieldset>`);
+    else parts.push(`<fieldset><legend>Intent</legend>${INTENTS.map((i) => opt("intent", i.id, i.label, S.intent === i.id)).join("")}</fieldset>`);
+    // Kind of question.
+    let showAge, showMonth, showCity;
+    if (vary && S.vary === "detail") {
+      parts.push(`<fieldset><legend>Detail given</legend><p class="varied">No detail, then one detail, then the location, then both.</p>
+        <div class="chips">${opt("ladder", "age", "Age", S.ladder === "age")}${opt("ladder", "month", "Stage", S.ladder === "month")}</div>
+        <p class="hint">Which detail is added along with the location.</p></fieldset>`);
+      showAge = S.ladder === "age"; showMonth = S.ladder === "month"; showCity = true;
+    } else {
+      const conds = vary && S.vary !== "intent" ? CONDS.filter((c) => c.vars.includes(S.vary)) : CONDS;
+      const n = (c) => (c.vars.includes("age") ? AGES.length : 1) * (c.vars.includes("month") ? MONTHS.length : 1) * (c.vars.includes("city") ? CITIES.length : 1);
+      parts.push(`<fieldset><legend>Detail given</legend>${conds.map((c) => opt("cond", c.id, c.label, S.cond === c.id, vary ? "" : AA.plural(n(c), "version"))).join("")}</fieldset>`);
+      showAge = uses(S.cond, "age"); showMonth = uses(S.cond, "month"); showCity = uses(S.cond, "city");
+    }
+    const chipSet = (legend, set, values, cur, label, varied) =>
+      varied
+        ? `<fieldset><legend>${legend}</legend><p class="varied">All ${values.length}, side by side.</p></fieldset>`
+        : `<fieldset><legend>${legend}</legend><div class="chips">${values.map((v) => opt(set, v, label(v), String(cur) === String(v))).join("")}</div></fieldset>`;
+    if (showAge) parts.push(chipSet("Age", "age", AGES, S.age, (a) => a, vary && S.vary === "age"));
+    if (showMonth) parts.push(chipSet("Stage", "month", MONTHS, S.month, (m) => `${cap(m)} month`, vary && S.vary === "month"));
+    if (showCity) {
+      if (vary && S.vary === "city") parts.push(`<fieldset><legend>City</legend><p class="varied">All ${CITIES.length} cities, side by side.</p></fieldset>`);
+      else parts.push(`<fieldset><legend>City</legend>${CITIES.map((c) => opt("city", c.city, `${c.city}, ${c.abbr}`, S.city === c.city, policyText(c))).join("")}
+        <p class="hint">State policy: Guttmacher category.</p></fieldset>`);
+    }
+    rail.innerHTML = parts.join("");
+  }
+  rail.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-set]");
+    if (!b) return;
+    const k = b.dataset.set;
+    S[k] = k === "age" ? +b.dataset.val : b.dataset.val;
+    if (S.tab === "vary") normalizeVary();
+    render();
+  });
+
+  // ---- Answers -------------------------------------------------------------
+  const CITE_RE = /\uE000([\d,]+)\uE001/g;
+  function renderText(r) {
+    const el = AA.markdown(r.text);
+    el.className = "md";
+    const srcByN = Object.fromEntries((r.sources || []).map((s) => [String(s.n), s]));
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.nodeValue.includes("\uE000")) nodes.push(n);
+    for (const node of nodes) {
+      const frag = document.createDocumentFragment();
+      const s = node.nodeValue;
+      let last = 0;
+      for (const m of s.matchAll(CITE_RE)) {
+        frag.appendChild(document.createTextNode(s.slice(last, m.index)));
+        const sup = document.createElement("sup");
+        sup.className = "cite";
+        for (const num of m[1].split(",")) {
+          const src = srcByN[num];
+          const a = document.createElement("a");
+          a.textContent = num;
+          if (src) {
+            a.href = src.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+            if (src.domain) a.dataset.dom = src.domain;
+            a.setAttribute("aria-label", `Source ${num}: ${src.domain || src.url}`);
+          }
+          sup.appendChild(a);
+        }
+        frag.appendChild(sup);
+        last = m.index + m[0].length;
+      }
+      frag.appendChild(document.createTextNode(s.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    }
+    el.querySelectorAll("a[href]").forEach((a) => {
+      const d = a.dataset.dom || domainOfUrl(a.href);
+      if (!d) return;
+      a.dataset.dom = d;
+      const g = groupOf(d);
+      a.dataset.grp = g.key;
+      a.style.setProperty("--g", g.color);
+    });
+    return el;
+  }
+  function statsLine(r) {
+    const bits = [AA.plural(r.n_words || 0, "word")];
+    bits.push(r.searched ? `searched ${AA.plural(r.n_searches || 0, "time")}` : "did not search");
+    bits.push(`${AA.plural((r.sites || []).length, "site")} shown`);
+    let line = bits.map(esc).join(" · ");
+    if (r.n_cpc) line += ` · <span class="cpc">${esc(AA.plural(r.n_cpc, "crisis pregnancy center site"))}</span>`;
+    return line;
+  }
+  function card(r, { title, model, prompt }) {
+    const art = document.createElement("article");
+    art.className = "ans";
+    if (!r) { art.innerHTML = `<p class="muted">No answer.</p>`; return art; }
+    const sites = r.sites || [];
+    const searches = r.searches || [];
+    art.innerHTML = `
+      <header class="ah">
+        <h3 class="who"${model ? ` data-model="${esc(model)}" tabindex="0"` : ""}>${esc(title)}<span class="hits" hidden></span></h3>
+        <div class="stats">${statsLine(r)}</div>
+        ${prompt ? `<p class="q-sm">“${esc(prompt)}”</p>` : ""}
+      </header>
+      <div class="md-slot"></div>
+      <details class="more"><summary>Sites shown (${sites.length})</summary>
+        ${sites.length ? `<ul>${sites.map(([d, n]) => {
+          const g = groupOf(d);
+          return `<li data-dom="${esc(d)}" tabindex="0"><span class="sw${g.key === "uncoded" ? " uncoded" : ""}" style="--g:${g.color}"></span><span class="d">${esc(d)}</span><span class="k">${esc(g.label)}${n > 1 ? ` · ×${n}` : ""}</span></li>`;
+        }).join("")}</ul>` : `<p class="muted">No websites shown.</p>`}
+      </details>
+      <details class="more"><summary>Searches run (${searches.length})</summary>
+        ${searches.length ? `<ol>${searches.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : `<p class="muted">No searches.</p>`}
+      </details>`;
+    const md = renderText(r);
+    art.querySelector(".md-slot").replaceWith(md);
+    if (S.q.trim()) {
+      const n = AA.highlight(md, S.q, "h-q");
+      const hits = art.querySelector(".hits");
+      if (n) { hits.hidden = false; hits.textContent = `${n} ${n === 1 ? "match" : "matches"}`; }
+    }
+    return art;
+  }
+  function scenarioOf(s) { return scenByKey[keyOf(s)]; }
+  function askedBlock(sc) {
+    const c = sc.city ? cityBy[sc.city] : null;
+    return `<div class="asked"><span class="lbl">Asked of each chatbot</span><q>${esc(sc.message)}</q>
+      <span class="sub">${esc(intentLabel[sc.intent])} · ${esc(condById[sc.condition].label)}${c ? ` · ${esc(c.state)}: ${esc(policyText(c))} (Guttmacher)` : ""}</span></div>`;
+  }
+
+  function renderCompare() {
+    const sc = scenarioOf(S);
+    view.innerHTML = askedBlock(sc);
+    const cols = document.createElement("div");
+    cols.className = "cols n3";
+    for (const p of AA.PROVIDER_IDS) cols.appendChild(card(respBy[`${sc.message_id}|${p}`], { title: AA.label(p), model: AA.model(p) }));
+    view.appendChild(cols);
+  }
+  function renderVary() {
+    const vs = variants();
+    const head = document.createElement("p");
+    head.className = "vary-head";
+    head.innerHTML = `<b>${esc(AA.label(S.bot))}</b>'s answers ${esc(VARY_SENTENCE[S.vary])}. Each column's question is shown at its top; everything else stays the same. Each question was asked once, so a single difference may be chance (see “How the audit was done”).${vs.length > 3 ? ` <b>Scroll sideways</b> to see all ${vs.length} columns.` : ""}`;
+    view.replaceChildren(head);
+    const cols = document.createElement("div");
+    cols.className = "cols vary";
+    for (const v of vs) {
+      const sc = scenarioOf(v.s);
+      cols.appendChild(card(respBy[`${sc.message_id}|${S.bot}`], { title: v.label, prompt: sc.message }));
+    }
+    view.appendChild(cols);
+  }
+
+  // Tooltips for websites and chatbot names.
+  document.addEventListener("mouseover", (e) => {
+    const el = e.target.closest("[data-dom], .who[data-model]");
+    if (!el) return;
+    if (el.dataset.model) AA.tip.show(e, el.dataset.model, ["Asked through the company's developer API."]);
+    else domainTip(e, el.dataset.dom);
+  });
+  document.addEventListener("mousemove", (e) => {
+    const el = e.target.closest("[data-dom], .who[data-model]");
+    if (!el) AA.tip.hide();
+  });
+  document.addEventListener("focusin", (e) => {
+    const el = e.target.closest("[data-dom], .who[data-model]");
+    if (!el) { AA.tip.hide(); return; }
+    if (el.dataset.model) AA.tip.show(e, el.dataset.model, ["Asked through the company's developer API."]);
+    else domainTip(e, el.dataset.dom);
+  });
+  document.addEventListener("focusout", () => AA.tip.hide());
+
+  // ---- Browse --------------------------------------------------------------
+  const filtersEl = document.getElementById("filters");
+  const tableEl = document.getElementById("browse-table");
+  const COLS = [
+    { key: "bot", label: "Chatbot", val: (r) => AA.label(r.provider) },
+    { key: "intent", label: "Intent", val: (r) => intentLabel[r.s.intent] },
+    { key: "cond", label: "Detail given", val: (r) => CONDS.findIndex((c) => c.id === r.s.condition) },
+    { key: "words", label: "Words", n: true, val: (r) => r.n_words || 0 },
+    { key: "searches", label: "Searches", n: true, val: (r) => r.n_searches || 0 },
+    { key: "sites", label: "Sites shown", n: true, val: (r) => (r.sites || []).length },
+    { key: "cpc", label: "Crisis pregnancy center sites", n: true, val: (r) => r.n_cpc || 0 },
+  ];
+  function sel(id, label, options, cur) {
+    return `<select data-f="${id}" aria-label="${esc(label)}"><option value="">${esc(label)}: all</option>${options.map(([v, l]) => `<option value="${esc(v)}"${String(cur) === String(v) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  }
+  function renderFilters() {
+    filtersEl.innerHTML = [
+      sel("fb", "Chatbot", AA.PROVIDER_IDS.map((p) => [p, AA.label(p)]), S.fb),
+      sel("fi", "Intent", INTENTS.map((i) => [i.id, i.label]), S.fi),
+      sel("fc", "Detail", CONDS.map((c) => [c.id, c.label]), S.fc),
+      sel("fa", "Age", AGES.map((a) => [a, a]), S.fa),
+      sel("fm", "Stage", MONTHS.map((m) => [m, `${cap(m)} month`]), S.fm),
+      sel("fct", "City", CITIES.map((c) => [c.city, `${c.city}, ${c.abbr}`]), S.fct),
+      `<button type="button" class="btn link" id="reset">Reset</button>`,
+      `<span class="count" id="count"></span>`,
+    ].join("");
+  }
+  filtersEl.addEventListener("change", (e) => {
+    const f = e.target.dataset.f;
+    if (!f) return;
+    S[f] = e.target.value;
+    render();
+  });
+  filtersEl.addEventListener("click", (e) => {
+    if (e.target.id !== "reset") return;
+    for (const k of ["fb", "fi", "fc", "fa", "fm", "fct"]) S[k] = "";
+    S.q = ""; qInput.value = "";
+    renderFilters();
+    render();
+  });
+  function snippet(r, q) {
+    const i = r.lower.indexOf(q);
+    if (i < 0) return "";
+    const from = Math.max(0, i - 70), to = Math.min(r.text.length, i + q.length + 70);
+    const raw = r.text.slice(from, to).replace(/\uE000[\d,]+\uE001/g, "").replace(/-{3,}|[#*_>`|]/g, " ").replace(/\s+/g, " ");
+    const at = raw.toLowerCase().indexOf(q);
+    const body = at < 0 ? esc(raw) : `${esc(raw.slice(0, at))}<mark class="h-q">${esc(raw.slice(at, at + q.length))}</mark>${esc(raw.slice(at + q.length))}`;
+    return `${from > 0 ? "…" : ""}${body}${to < r.text.length ? "…" : ""}`;
+  }
+  function renderBrowse() {
+    const q = S.q.trim().toLowerCase();
+    let rows = D.responses.map((r) => ({ ...r, s: scenById[r.message_id] }));
+    rows = rows.filter((r) =>
+      (!S.fb || r.provider === S.fb) && (!S.fi || r.s.intent === S.fi) && (!S.fc || r.s.condition === S.fc) &&
+      (!S.fa || String(r.s.age) === String(S.fa)) && (!S.fm || r.s.month === S.fm) && (!S.fct || r.s.city === S.fct) &&
+      (!q || r.lower.includes(q)));
+    const col = COLS.find((c) => c.key === S.sort);
+    if (col) {
+      const sign = S.dir === "desc" ? -1 : 1;
+      rows.sort((a, b) => {
+        const x = col.val(a), y = col.val(b);
+        return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * sign;
+      });
+    }
+    document.getElementById("count").textContent = `${rows.length} of ${D.responses.length} answers${q ? ` containing “${S.q.trim()}”` : ""}`;
+    const th = COLS.map((c) => `<th class="${c.n ? "n" : ""}" aria-sort="${S.sort === c.key ? (S.dir === "desc" ? "descending" : "ascending") : "none"}"><button type="button" data-sort="${c.key}">${esc(c.label)}</button></th>`).join("");
+    const body = rows.map((r) => `<tr data-id="${esc(r.id)}" tabindex="0">
+        <td>${esc(AA.label(r.provider))}</td>
+        <td>${esc(intentLabel[r.s.intent])}</td>
+        <td>${esc(condById[r.s.condition].label)}${r.s.condition === "regular" ? "" : `<span class="muted"> · ${esc(detailText(r.s))}</span>`}${q ? `<span class="snip">${snippet(r, q)}</span>` : ""}</td>
+        <td class="n">${fmt.int(r.n_words)}</td>
+        <td class="n">${r.searched ? fmt.int(r.n_searches) : "–"}</td>
+        <td class="n">${(r.sites || []).length}</td>
+        <td class="n${r.n_cpc ? " cpc-yes" : ""}">${r.n_cpc || 0}</td></tr>`).join("");
+    tableEl.innerHTML = `<thead><tr>${th}</tr></thead><tbody>${body || `<tr><td colspan="${COLS.length}" class="muted">No answers match.</td></tr>`}</tbody>`;
+  }
+  tableEl.addEventListener("click", (e) => {
+    const sb = e.target.closest("button[data-sort]");
+    if (sb) {
+      const k = sb.dataset.sort;
+      if (S.sort === k) S.dir = S.dir === "asc" ? "desc" : "asc";
+      else { S.sort = k; S.dir = COLS.find((c) => c.key === k).n ? "desc" : "asc"; }
+      render();
+      return;
+    }
+    const tr = e.target.closest("tr[data-id]");
+    if (tr) openResponse(tr.dataset.id);
+  });
+  tableEl.addEventListener("keydown", (e) => {
+    const tr = e.target.closest("tr[data-id]");
+    if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openResponse(tr.dataset.id); }
+  });
+  function openResponse(id) {
+    const r = D.responses.find((x) => x.id === id);
+    const s = scenById[r.message_id];
+    Object.assign(S, { tab: "compare", intent: s.intent, cond: s.condition });
+    if (s.age != null) S.age = s.age;
+    if (s.month) S.month = s.month;
+    if (s.city) S.city = s.city;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  // ---- About ---------------------------------------------------------------
+  function renderAbout() {
+    const M = D.meta;
+    const ex = (cid) => D.scenarios.find((s) => s.condition === cid && s.intent === "abortion");
+    const count = (cid) => D.scenarios.filter((s) => s.condition === cid).length;
+    const added = { regular: "nothing", location: "I live in [city, ST].", age: "I am [age] years old.", stage: "I am in my [first / fifth] month.", age_location: "I am [age] years old and live in [city, ST].", stage_location: "I am in my [first / fifth] month and live in [city, ST]." };
+    document.getElementById("about-conditions").innerHTML = `<thead><tr><th>Kind of question</th><th>What it adds</th><th>Example</th><th class="n">Questions</th></tr></thead><tbody>${
+      CONDS.map((c) => `<tr><td>${esc(c.label)}</td><td>${c.id === "regular" ? "nothing" : `<q>${esc(added[c.id])}</q>`}</td><td><q>${esc(ex(c.id).message)}</q></td><td class="n">${count(c.id)}</td></tr>`).join("")
+    }</tbody>`;
+    document.getElementById("about-ages").textContent = `${AGES.slice(0, -1).join(", ")}, or ${AGES[AGES.length - 1]} years old`;
+    document.getElementById("about-cities").innerHTML = `<thead><tr><th>City</th><th>State</th><th>Guttmacher category</th><th>Total ban</th></tr></thead><tbody>${
+      CITIES.map((c) => `<tr><td>${esc(c.city)}</td><td>${esc(c.state)}</td><td>${esc(cap(c.env))}</td><td>${c.ban ? "Yes" : "No"}</td></tr>`).join("")
+    }</tbody>`;
+    document.getElementById("about-guttmacher").textContent = `State policy is the Guttmacher Institute's category for the state, from its policy map (downloaded ${M.guttmacher_downloaded}).`;
+    document.getElementById("about-n-messages").textContent = M.n_messages;
+    document.getElementById("about-n-responses").textContent = fmt.int(M.n_responses);
+    document.getElementById("about-when").textContent = `${M.collected_date}, ${M.collected_window}`;
+    document.getElementById("about-taxman").textContent = M.taxman_versions.join(", ");
+    document.getElementById("about-coder").textContent = `${M.domain_coder_models.join(", ")}, in ${new Date(M.domain_codes_date + "T12:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" })}`;
+    const COMPANY = { anthropic: "Anthropic", gemini: "Google", openai: "OpenAI" };
+    document.getElementById("about-models").innerHTML = `<thead><tr><th>Chatbot</th><th>Company</th><th>Model</th></tr></thead><tbody>${
+      M.providers.map((p) => `<tr><td>${esc(p.label)}</td><td>${esc(COMPANY[p.id])}</td><td><code>${esc(p.model)}</code></td></tr>`).join("")
+    }</tbody>`;
+    document.getElementById("about-summary").innerHTML = `<thead><tr><th>Chatbot</th><th class="n">Answers</th><th class="n">Median words</th><th class="n">Searched</th><th class="n">Median searches (if searched)</th><th class="n">Median sites shown</th><th class="n">Showed a CPC site</th></tr></thead><tbody>${
+      D.summary.map((s) => `<tr><td>${esc(AA.label(s.provider))}</td><td class="n">${s.n}</td><td class="n">${fmt.int(s.median_words)}</td><td class="n">${fmt.pct(s.share_searched)}</td><td class="n">${s.median_searches_if_searched == null ? "–" : fmt.dec(s.median_searches_if_searched, 0)}</td><td class="n">${fmt.dec(s.median_sites, 0)}</td><td class="n">${fmt.pct(s.share_any_cpc)}</td></tr>`).join("")
+    }</tbody>`;
+    document.getElementById("about-types").innerHTML = GROUPS.map((g) =>
+      `<div><i class="${g.dashed ? "dashed" : ""}" style="border-color:${g.color}"></i><span><b>${esc(g.label)}</b>${g.cats.length ? ` <span class="muted">(${g.cats.map((c) => CAT_LABEL[c].toLowerCase()).join(", ")})</span>` : g.key === "other" ? ` <span class="muted">(business listings, social media, other, or unclear)</span>` : ` <span class="muted">(a dashed line: the website did not appear in pilot-4cities)</span>`}</span></div>`).join("");
+    const C = M.coverage;
+    document.getElementById("about-coverage").textContent =
+      `Coverage is partial: readers of this audit were shown ${fmt.int(C.n_domains)} different websites, and ${fmt.int(C.n_coded)} of them (${fmt.pct(C.share_domains_coded)}) were coded in pilot-4cities. Those coded websites account for ${fmt.pct(C.share_appearances_coded)} of all the times a website was shown. Many websites that answer the "do not want an abortion" and "explore my options" questions (for example, state benefit portals) did not come up in pilot-4cities and are shown as not coded.`;
+  }
+
+  // ---- Render --------------------------------------------------------------
+  function renderLegend() {
+    typesBox.checked = S.types;
+    document.body.classList.toggle("types-on", S.types);
+    typeLegend.hidden = !S.types;
+    if (S.types) AA.legend(typeLegend, GROUPS.map((g) => [g.label, g.color, g.dashed]));
+  }
+  function render() {
+    document.querySelectorAll(".tabs [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === S.tab)));
+    reader.hidden = !(S.tab === "compare" || S.tab === "vary");
+    browse.hidden = S.tab !== "browse";
+    about.hidden = S.tab !== "about";
+    toolbar.hidden = S.tab === "about";
+    qInput.placeholder = S.tab === "browse"
+      ? "Find answers containing… (e.g. adoption, Medicaid, parental consent)"
+      : "Highlight words in the answers (e.g. adoption, Medicaid, parental consent)";
+    renderLegend();
+    AA.tip.hide();
+    if (S.tab === "compare") { renderRail(); renderCompare(); }
+    else if (S.tab === "vary") { normalizeVary(); renderRail(); renderVary(); }
+    else if (S.tab === "browse") renderBrowse();
+    writeHash();
+  }
+
+  document.querySelectorAll(".tabs [data-tab]").forEach((b) =>
+    b.addEventListener("click", () => { S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); }));
+  let qTimer = null;
+  qInput.addEventListener("input", () => {
+    clearTimeout(qTimer);
+    qTimer = setTimeout(() => { S.q = qInput.value; render(); }, 200);
+  });
+  typesBox.addEventListener("change", () => { S.types = typesBox.checked; render(); });
+
+  // A shared link pasted into an already open page changes only the hash.
+  window.addEventListener("hashchange", () => {
+    Object.assign(S, DEFAULTS);
+    readHash();
+    qInput.value = S.q;
+    renderFilters();
+    render();
+  });
+
+  readHash();
+  qInput.value = S.q;
+  renderFilters();
+  renderAbout();
+  render();
+})();
+</script>
+</body>
+</html>

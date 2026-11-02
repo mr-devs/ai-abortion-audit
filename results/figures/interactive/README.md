@@ -1,10 +1,11 @@
 # Interactive
 
 This directory contains interactive, browser-based views of the audit data.
-Both pilots' pages so far are archived: the pilot-4cities pages are self-contained HTML files, and the first pilot's explorer reads a separate data bundle.
+Each pilot's pages are self-contained HTML files, except the first pilot's explorer, which reads a separate data bundle.
 
 ## Contents
 
+- [`pilot-scenarios/`](pilot-scenarios/): The explorer for the pilot-scenarios audit (2026-11-02): compare the three chatbots on one question, vary one part of the question for one chatbot, browse all answers, and read how the audit was done. Built by [`code/generate_figures/build_pilot_scenarios_explorer.py`](../../../code/generate_figures/build_pilot_scenarios_explorer.py); opens with a double-click and can be shared as a single file.
 - [`archive-pilot-4cities/`](archive-pilot-4cities/): Three self-contained pages for the pilot-4cities audit (2026-10-23; approach, response explorer, data brief), built by the archived [`code/generate_figures/archive-pilot-4cities/build_pilot_4cities_pages.py`](../../../code/generate_figures/archive-pilot-4cities/build_pilot_4cities_pages.py). Each opens with a double-click, with no server or internet connection, and can be shared as a single file.
 - [`archive-taxman-0.1.1/`](archive-taxman-0.1.1/): The D3 explorer of the first pilot (2026-10-04, 270 responses), collected with taxman 0.1.1, which reads its bundle from `data/processed/archive-taxman-0.1.1/explorer/`.
 
