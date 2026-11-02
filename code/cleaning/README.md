@@ -40,7 +40,7 @@ uv run python code/cleaning/build_link_events.py
 
 Every audit script except [`build_link_events.py`](build_link_events.py) accepts `--audit-prefix` (e.g. `--audit-prefix pilot-`) to include only some audits.
 The output filenames do not change with the prefix, so a filtered run overwrites the full tables; run every script with the same prefix.
-Use `--audit-prefix pilot-4cities-` for the pilot-4cities audits alone; `pilot-` matches both pilots.
+Use `--audit-prefix <study>-` (e.g. `pilot-scenarios-`) for one study's audits alone; archived audits are outside `data/raw/audits/` and are never loaded.
 Each script also writes a short summary to [`results/reports/`](../../results/reports/).
 
 ### Geography and coding

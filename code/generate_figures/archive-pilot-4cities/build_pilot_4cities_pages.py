@@ -1,3 +1,10 @@
+# ARCHIVED: this script built the three pilot-4cities pages and is kept,
+# unchanged below this note, as a record. Its paths name the locations before
+# the archive: the tables it reads are now in
+# data/processed/archive-pilot-4cities/, the pages it wrote are in
+# results/figures/interactive/archive-pilot-4cities/, and the vendored
+# libraries its templates inline stay in code/generate_figures/templates/vendor/.
+
 """
 Purpose:
     Build the three shareable pilot-4cities pages: the approach walkthrough,

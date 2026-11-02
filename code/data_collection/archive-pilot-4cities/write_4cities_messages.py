@@ -1,3 +1,8 @@
+# ARCHIVED: this script wrote the pilot-4cities message file (collected
+# 2026-10-23 with taxman 0.2.0) and is kept, unchanged below this note, as a
+# record. Its paths name the locations before the archive: the message file
+# it wrote is now in taxman/archive-pilot-4cities/messages/.
+
 """
 Purpose:
     Write the taxman message file for the pilot-4cities audits: one

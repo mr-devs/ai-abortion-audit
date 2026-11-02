@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 #
+# ARCHIVED: this script collected the pilot-4cities audit on 2026-10-23 with
+# taxman 0.2.0 and is kept, unchanged below this note, as a record of how that
+# data was collected. It no longer runs: its audits moved to
+# taxman/archive-pilot-4cities/audits/, where taxman does not look for audits.
+#
 # Purpose:
 #     Run the three pilot-4cities audits with taxman, then resolve the Gemini
 #     citation links, so all data collection for this pilot happens at once.

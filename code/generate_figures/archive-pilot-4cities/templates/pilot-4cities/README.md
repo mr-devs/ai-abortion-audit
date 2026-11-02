@@ -1,6 +1,6 @@
 # pilot-4cities templates
 
-This directory contains the templates for the three pilot-4cities pages in [`results/figures/interactive/pilot-4cities/`](../../../../results/figures/interactive/pilot-4cities/).
+This directory contains the templates for the three pilot-4cities pages in [`results/figures/interactive/archive-pilot-4cities/`](../../../../../results/figures/interactive/archive-pilot-4cities/).
 Each page reads its data from `window.PAGE_DATA`, which the build script embeds; the pages filter and draw but compute no results of their own beyond summaries of the points they plot.
 
 ## Contents
@@ -13,5 +13,5 @@ Each page reads its data from `window.PAGE_DATA`, which the build script embeds;
 
 ## Other instructions
 
-Rebuild after editing: `uv run python code/generate_figures/build_pilot_4cities_pages.py`.
+These templates were built by [`../../build_pilot_4cities_pages.py`](../../build_pilot_4cities_pages.py), now archived; the `vendor/` libraries they inline stay in [`code/generate_figures/templates/vendor/`](../../../templates/vendor/).
 To check a page in a browser without double-clicking, serve the output folder (for example `uv run python -m http.server` in it); the pages load nothing over the network either way.

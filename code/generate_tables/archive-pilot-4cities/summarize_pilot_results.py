@@ -1,3 +1,9 @@
+# ARCHIVED: this script summarized the pilot-4cities results and is kept,
+# unchanged below this note, as a record. Its paths name the locations before
+# the archive: the tables it reads are now in
+# data/processed/archive-pilot-4cities/, and the tables it wrote are in
+# results/tables/archive-pilot-4cities/.
+
 """
 Purpose:
     Summarize the pilot-4cities results into small CSV tables, one per

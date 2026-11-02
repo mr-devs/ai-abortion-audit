@@ -1,6 +1,7 @@
-# Pilot results
+# Archive: pilot-4cities results
 
-This directory contains the aggregate tables behind the pilot-4cities results dashboard, written by [`code/generate_tables/summarize_pilot_results.py`](../../../code/generate_tables/summarize_pilot_results.py), whose header defines every column.
+This directory contains the aggregate tables behind the pilot-4cities results dashboard (2026-10-23 audit), written by [`code/generate_tables/archive-pilot-4cities/summarize_pilot_results.py`](../../../code/generate_tables/archive-pilot-4cities/summarize_pilot_results.py), whose header defines every column.
+They were moved here from `results/tables/pilot_results/` and are kept as a record.
 They take the agents' coding as accurate; it has not yet been checked by human coders.
 
 ## Contents

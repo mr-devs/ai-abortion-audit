@@ -5,4 +5,4 @@ Figures may include plots, charts, diagrams, and other graphical representations
 
 ## Contents
 
-- [`interactive/`](interactive/): Browser-based interactive pages (D3): the self-contained pilot-4cities pages and the first pilot's explorer
+- [`interactive/`](interactive/): Browser-based interactive pages (D3): the archived pilot-4cities pages and the first pilot's explorer

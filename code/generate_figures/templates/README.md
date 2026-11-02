@@ -1,10 +1,10 @@
 # Templates
 
-This directory contains the HTML templates and vendored JavaScript libraries that [`build_pilot_4cities_pages.py`](../build_pilot_4cities_pages.py) turns into self-contained pages.
+This directory contains the vendored JavaScript libraries that page templates inline, so built pages work offline.
+The pilot-4cities templates and their build script are archived in [`../archive-pilot-4cities/`](../archive-pilot-4cities/).
 
 ## Contents
 
-- [`pilot-4cities/`](pilot-4cities/): Templates for the three pilot-4cities pages and the styles and helpers they share.
 - [`vendor/`](vendor/): Pinned, minified copies of the JavaScript libraries the pages inline, so the built pages work offline.
 
 ## Other instructions
