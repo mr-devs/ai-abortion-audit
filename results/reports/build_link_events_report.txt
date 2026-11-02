@@ -1,0 +1,42 @@
+build_link_events.py report
+
+link_events rows: 22986
+
+Rows by provider and channel:
+provider   channel      
+anthropic  bare_url            25
+           citation            22
+           md_link            101
+           named_site         334
+           search_result     6104
+gemini     citation          1590
+           md_link            789
+           named_site          85
+openai     citation          1285
+           find_in_page         1
+           md_link           1285
+           open_page           53
+           search_result    11312
+
+Text links that duplicate a citation, by provider:
+provider
+openai    1285
+
+Anthropic search results by search_caller:
+search_caller
+code_execution    6086
+direct              18
+
+Distinct domains shown to the reader per response, by provider:
+           mean  median  n_with_none  n_responses
+provider                                         
+anthropic  2.90     2.0           14          144
+gemini     9.46    10.0            2          144
+openai     6.44     6.0            0          144
+
+Distinct domains shown to the reader across all responses:
+provider
+anthropic    116
+gemini       304
+openai       165
+all providers: 410

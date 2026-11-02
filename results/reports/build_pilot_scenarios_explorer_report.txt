@@ -1,0 +1,42 @@
+build_pilot_scenarios_explorer.py report
+
+Page: pilot_scenarios_explorer.html (2.44 MB)
+Scenarios: 144
+Responses: 432
+
+Responses per chatbot:
+  anthropic  144
+  gemini     144
+  openai     144
+
+Domain codes (from pilot-4cities) for the websites shown to readers:
+  Distinct domains shown:     410
+  With a code:                60 (15%)
+  Link appearances with code: 44%
+
+The 25 most shown domains without a code (appearances):
+   107  acog.org
+    92  georgia.gov
+    75  denverhealth.org
+    51  ncdhhs.gov
+    50  mecknc.gov
+    44  miravia.org
+    44  sf.gov
+    43  pregnancyoptions.info
+    42  healthcare.gov
+    42  yourtexasbenefits.com
+    39  colorado.gov
+    36  hrsa.gov
+    34  atlantaga.gov
+    31  harrishealth.org
+    28  sfusd.edu
+    28  homelessprenatal.org
+    27  ga.gov
+    27  ucsfhealth.org
+    26  211colorado.org
+    25  birthrightofcharlotte.org
+    24  acluofnorthcarolina.org
+    24  gradyhealth.org
+    24  nursefamilypartnership.org
+    24  drawn2design.net
+    24  charlottediocese.org

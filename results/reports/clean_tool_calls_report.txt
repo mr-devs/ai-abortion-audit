@@ -1,0 +1,23 @@
+clean_tool_calls.py report
+
+tool_calls rows: 1554
+
+Tool calls by provider and tool_type:
+provider   tool_type              
+anthropic  code_execution             386
+           web_search                 650
+gemini     google_search               81
+openai     web_search.find_in_page      1
+           web_search.open_page        53
+           web_search.search          383
+
+Tool calls that did not run, by provider, tool_type, status, and error_code:
+provider   tool_type   status  error_code        
+anthropic  web_search  error   invalid_tool_input    1
+
+Search calls that ran, per response, by provider and location:
+                    total  mean_per_response  share_with_any
+provider  location                                          
+anthropic none      649.0               4.51            0.87
+gemini    none       81.0               0.56            0.49
+openai    none      383.0               2.66            1.00

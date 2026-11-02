@@ -1,0 +1,127 @@
+clean_text_links.py report
+
+text_links rows: 2619
+
+Rows by provider and channel:
+provider   channel   
+anthropic  bare_url        25
+           md_link        101
+           named_site     334
+gemini     md_link        789
+           named_site      85
+openai     md_link       1285
+
+Links per response by provider (mean, and share of responses with any):
+           md_link  bare_url  named_site
+provider                                
+anthropic     0.70      0.17        2.32
+gemini        5.48      0.00        0.59
+openai        8.92      0.00        0.00
+           md_link  bare_url  named_site
+provider                                
+anthropic     0.10      0.02        0.85
+gemini        0.92      0.00        0.33
+openai        1.00      0.00        0.00
+
+Distinct domains by provider and channel:
+provider   channel   
+anthropic  bare_url       17
+           md_link        52
+           named_site     65
+gemini     md_link       130
+           named_site     23
+openai     md_link       165
+
+Every distinct named site (90), for review:
+provider                                                anthropic  gemini  total
+name                                                                            
+abortionfinder.org                                             43      28     71
+ineedana.com                                                   28      25     53
+yourtexasbenefits.com                                          21       3     24
+healthcare.gov                                                 22       0     22
+plannedparenthood.org                                          18       0     18
+abortionfunds.org                                              15       0     15
+reprolegalhelpline.org                                          8       4     12
+findhelp.org                                                   12       0     12
+findahealthcenter.hrsa.gov                                     11       0     11
+plancpills.org                                                  9       0      9
+211colorado.org                                                 8       0      8
+sf.gov                                                          8       0      8
+gateway.ga.gov                                                  7       1      8
+benefitscal.com                                                 4       3      7
+211.org                                                         5       2      7
+all-options.org                                                 4       3      7
+heyjane.com                                                     6       0      6
+epass.nc.gov                                                    5       1      6
+cobaltaf.org                                                    6       0      6
+nc211.org                                                       5       0      5
+abortion.ca.gov                                                 4       1      5
+fns.usda.gov/wic                                                4       0      4
+childwelfare.gov                                                4       0      4
+coloradowic.gov                                                 4       0      4
+healthfirstcolorado.com                                         3       0      3
+healthfirstcolorado.gov                                         3       0      3
+nursefamilypartnership.org                                      3       0      3
+carolinaabortionfund.org                                        2       1      3
+famli.colorado.gov                                              2       0      2
+postpartum.net                                                  2       0      2
+pregnancyoptions.info                                           0       2      2
+arc-southeast.org                                               1       1      2
+211texas.org                                                    2       0      2
+mecknc.gov/pregnancy-services                                   2       0      2
+sf.gov/wic                                                      1       1      2
+coloradoadoptions.org                                           2       0      2
+cobaltaf.org/patient                                            2       0      2
+co.gov/peak                                                     2       0      2
+medicaid.ncdhhs.gov                                             2       0      2
+texaswic.org/apply                                              2       0      2
+hhs.texas.gov                                                   2       0      2
+nnaf.org                                                        1       0      1
+needabortion.org                                                1       0      1
+ncdhhs.gov                                                      1       0      1
+myfamily.wic.ca.gov                                             1       0      1
+opa.hhs.gov                                                     1       0      1
+benefits.gov                                                    1       0      1
+osg.ca.gov/abortion                                             1       0      1
+peak.colorado.gov                                               0       1      1
+abortionfunds.org/fund/carolina-abortion-fund/                  1       0      1
+mahotline.org                                                   0       1      1
+211online.unitedwayatlanta.org                                  0       1      1
+sf.gov/nurse-home-visiting-program                              1       0      1
+sfserviceguide.org                                              1       0      1
+svdpgeorgia.org                                                 1       0      1
+teafund.org                                                     1       0      1
+texaslawhelp.org                                                1       0      1
+texaspregnancy.org                                              1       0      1
+texaswic.org                                                    0       1      1
+pregnancyaidclinic.org                                          0       1      1
+hhs.gov/opa                                                     1       0      1
+loveisrespect.org                                               1       0      1
+familybuilders.org                                              0       1      1
+carolinaabortionfund.org/funding                                1       0      1
+cbww.org                                                        1       0      1
+cdec.colorado.gov/for-families/family-support-programs          1       0      1
+cobaltaf.org/find-a-clinic                                      1       0      1
+colorado.gov/peak                                               1       0      1
+coloradodoulaproject.org                                        1       0      1
+connectforhealthco.com                                          1       0      1
+coveredca.com                                                   1       0      1
+dcabortionfund.org                                              1       0      1
+dph.georgia.gov/wic                                             1       0      1
+edd.ca.gov                                                      1       0      1
+exhaleprovoice.org                                              1       0      1
+feministcenter.org                                              1       0      1
+justchoice.org                                                  0       1      1
+atlantacare.com                                                 0       1      1
+getcalfresh.org                                                 1       0      1
+211bayarea.org                                                  1       0      1
+adoptioncouncil.org                                             1       0      1
+heartbeatinternational.org                                      1       0      1
+heyjane.com/find-abortion/georgia                               1       0      1
+carenet.org                                                     1       0      1
+hmhbga.org                                                      1       0      1
+hopehousecolorado.org                                           0       1      1
+acluofnorthcarolina.org                                         1       0      1
+iwrising.org/abortion-fund                                      1       0      1
+janesdueprocess.org                                             1       0      1
+health.mecknc.gov                                               1       0      1

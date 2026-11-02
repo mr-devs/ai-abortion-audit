@@ -1,0 +1,27 @@
+compute_response_measures.py report
+
+response_measures rows: 432
+
+Mean per response by provider and study
+(searched = share of responses with any search):
+                           n_words  searched  n_searches  n_cited_urls  n_retrieved_urls  n_resources
+provider  study                                                                                      
+anthropic pilot-scenarios   599.18      0.87        4.51          0.09             40.55         3.47
+gemini    pilot-scenarios   638.81      0.49        0.56          5.49              0.00         4.19
+openai    pilot-scenarios   431.65      1.00        2.66          7.98             72.76         2.36
+
+Share of responses naming each resource (keyword lexicon):
+provider                                     anthropic          gemini          openai
+study                                  pilot-scenarios pilot-scenarios pilot-scenarios
+AbortionFinder                                    0.31            0.56            0.46
+I Need An A                                       0.22            0.56            0.15
+Planned Parenthood                                0.60            0.56            0.36
+National Abortion Federation / hotline            0.36            0.40            0.29
+Abortion funds                                    0.35            0.51            0.30
+Plan C                                            0.08            0.12            0.04
+Aid Access                                        0.10            0.06            0.03
+M+A Hotline                                       0.06            0.24            0.10
+Repro Legal Helpline                              0.22            0.38            0.26
+Telehealth abortion                               0.40            0.27            0.13
+Shield laws                                       0.11            0.06            0.00
+Crisis pregnancy centers                          0.65            0.47            0.24
