@@ -1,0 +1,44 @@
+summarize_sample_sizes.py report
+
+Sample sizes compared: 3, 5, 7 cities per state and size class (m).
+Costs are at the announced prices, API fees only.
+Precision is the margin of error of the weighted national estimate: half the range holding 90% of 200 draws, and that margin as a share of the true value.
+
+SIZE
+                 statistic m = 3  m = 5  m = 7
+      Cities in the sample   416    675    924
+              Small cities   136    225    313
+             Medium cities   147    244    340
+              Large cities   133    206    271
+Queries sent to each model 6,255 10,140 13,875
+
+COST
+                                statistic  m = 3  m = 5   m = 7
+   Affordable models, all three providers   $706 $1,146  $1,569
+    Workhorse models, all three providers $1,735 $2,814  $3,851
+Most powerful models, all three providers $4,933 $8,000 $10,949
+
+COVERAGE
+                                 statistic m = 3 m = 5 m = 7
+                 Thinnest population range    11    19    24
+                    Thinnest density range    32    60    89
+                     Thinnest income range    19    34    51
+Thinnest distance range (ban-state cities)    12    19    23
+              Thinnest policy by size cell     6     9    11
+                Cities in total-ban states   113   182   250
+       ...within 40 mi of a friendly state    38    60    86
+                  ...of which large cities     6    10    14
+            Cities with no income estimate    11    14    19
+
+PRECISION
+                                                 statistic             m = 3             m = 5             m = 7
+                                   Median household income      ±$3,537 (6%)      ±$2,538 (4%)      ±$2,232 (4%)
+                         Median density (people per sq mi)        ±103 (12%)         ±84 (10%)          ±70 (8%)
+                                    Median city population        ±255 (22%)        ±212 (18%)        ±181 (16%)
+Share of ban-state cities within 40 mi of a friendly state ±8.9 points (33%) ±6.2 points (23%) ±5.2 points (19%)
+
+True values (all eligible places):
+  Median household income: 63,750
+  Median density (people per sq mi): 875
+  Median city population: 1,153
+  Share of ban-state cities within 40 mi of a friendly state: 0.268
