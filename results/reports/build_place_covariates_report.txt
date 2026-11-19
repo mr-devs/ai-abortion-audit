@@ -1,0 +1,118 @@
+build_place_covariates.py report
+
+Input files:
+  sub-est2025_2026-10-05_144244.csv
+  tl_2025_place_2026-10-24_195926.parquet
+  cb_2025_us_state_500k_2026-10-24_195929.parquet
+  acsdt5y2024-b19013_2026-11-18_160513.dat
+
+Eligible places: 19,478 in 50 states
+
+Places per state (fewest first):
+state
+Hawaii               1
+Rhode Island         8
+New Hampshire       13
+Nevada              19
+Maine               23
+Connecticut         30
+Vermont             39
+Delaware            57
+Massachusetts       58
+Arizona             91
+Wyoming             99
+New Mexico         105
+Montana            127
+Alaska             149
+Maryland           157
+Idaho              198
+Virginia           227
+West Virginia      230
+Oregon             240
+Utah               255
+South Carolina     271
+Colorado           271
+Washington         281
+Mississippi        299
+Louisiana          305
+South Dakota       310
+New Jersey         323
+Tennessee          345
+North Dakota       355
+Florida            411
+Kentucky           417
+Alabama            463
+California         483
+Arkansas           501
+Nebraska           528
+Michigan           533
+Georgia            538
+North Carolina     549
+Indiana            566
+Oklahoma           590
+New York           594
+Wisconsin          608
+Kansas             625
+Minnesota          856
+Ohio               924
+Missouri           935
+Iowa               939
+Pennsylvania      1014
+Texas             1224
+Illinois          1294
+
+Population density (people per square mile of land):
+count    19478.0
+mean      1371.4
+std       1912.5
+min          0.3
+25%        415.0
+50%        875.1
+75%       1593.2
+max      61705.1
+
+Median household income (2024 dollars):
+count     18770.0
+mean      71225.0
+std       33547.0
+min        2499.0
+25%       50882.0
+50%       63750.0
+75%       81919.0
+max      250001.0
+Missing: 708 of 19,478 (3.6%)
+income_missing_reason
+suppressed    701
+not_in_acs      7
+Top- or bottom-coded: 112
+
+Places whose name differs between the population and boundary files:
+  geoid state_abbr   city_official        NAMELSAD
+0281920         AK Utqiagvik city Utqiaġvik city
+
+Total-ban states and their friendly neighbors (land border, no total ban, not ['most restrictive']):
+  AL: none
+  AR: MO
+  ID: MT, NV, OR, UT, WA, WY
+  IN: IL, MI, OH
+  KY: IL, MO, OH, VA
+  LA: none
+  MS: none
+  ND: MN, MT
+  OK: CO, KS, MO, NM
+  SD: MN, MT, NE, WY
+  TN: MO, NC, VA
+  TX: NM
+  WV: MD, OH, PA, VA
+
+Cities in total-ban states: 5,803
+  with a friendly neighbor: 4,736
+Distance to the nearest friendly state's border, miles:
+count    4736.0
+mean      135.8
+std       149.3
+min         0.1
+25%        28.2
+50%        71.5
+75%       177.6
+max       567.4
