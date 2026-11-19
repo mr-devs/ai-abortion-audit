@@ -1,0 +1,150 @@
+estimate_audit_costs.py report
+
+Design priced: 15 queries per city (location: 3, age_location: 6, stage_location: 6), plus 15 queries sent once (regular: 3, age: 6, stage: 6); each sent 1 time(s) to each model.
+Token and search counts are the pilot's (one model per provider); the other tiers assume the same counts at their own rates.
+All amounts are US dollars, standard API rates, API fees only.
+
+Price dates: current = 2026-11-18; announced = 2027-01-01
+
+Prices (dollars per million tokens; search fee per 1,000 searches):
+ provider          tier                 model effective_from effective_through  input_per_mtok  cached_input_per_mtok  output_per_mtok  search_fee_per_1k
+anthropic    affordable      claude-haiku-5-5            NaT               NaT            0.10                  0.010             0.50               10.0
+anthropic     workhorse     claude-sonnet-5-5            NaT               NaT            2.00                  0.100            10.00               10.0
+anthropic most_powerful      claude-fable-5-2            NaT               NaT            8.00                  0.200            40.00               10.0
+   openai    affordable            gpt-6-luna            NaT               NaT            0.10                  0.010             0.50               10.0
+   openai     workhorse           gpt-6.1-sol            NaT               NaT            2.00                  0.100            10.00               10.0
+   openai most_powerful         gpt-6.2-astra            NaT               NaT            8.00                  0.400            40.00               10.0
+   gemini    affordable gemini-3.5-flash-lite            NaT               NaT            0.30                  0.030             2.50               14.0
+   gemini     workhorse      gemini-3.8-flash            NaT        2026-12-31            0.75                  0.075             3.75               14.0
+   gemini     workhorse      gemini-3.8-flash     2027-01-01               NaT            1.50                  0.150             7.50               14.0
+   gemini most_powerful       gemini-4-carbon            NaT        2026-11-30            2.00                  0.100            10.00               14.0
+   gemini most_powerful       gemini-4-carbon     2026-12-01               NaT            4.00                  0.200            20.00               14.0
+
+Mean billed quantities per pilot query, by provider and condition (the same for every tier):
+ provider      condition  n_pilot_responses  mean_input_tokens  mean_cached_tokens  mean_output_tokens  mean_searches
+anthropic            age                 15            10498.3                 0.0              1673.4            0.7
+anthropic   age_location                 75            39816.3                 0.0              2502.1            5.4
+anthropic       location                 15            40227.4                 0.0              2346.7            5.1
+anthropic        regular                  3             6124.3                 0.0              1476.3            0.0
+anthropic          stage                  6             9859.8                 0.0              1655.8            1.2
+anthropic stage_location                 30            36211.1                 0.0              2384.2            5.0
+   gemini            age                 15               95.7                 0.0              2039.7            0.1
+   gemini   age_location                 75              304.7                14.7              2309.0            1.6
+   gemini       location                 15              335.5                14.1              2206.5            1.8
+   gemini        regular                  3               20.7                 0.0              2027.3            0.0
+   gemini          stage                  6               27.7                 0.0              2104.3            0.0
+   gemini stage_location                 30              274.2                 0.0              2303.1            1.1
+   openai            age                 15            17974.7              4435.0               837.0            2.1
+   openai   age_location                 75            25231.2              4435.0              1157.8            2.9
+   openai       location                 15            23583.1              4435.0              1069.5            2.5
+   openai        regular                  3            12709.7              2956.7               692.7            1.3
+   openai          stage                  6            18726.3              4435.0               848.8            2.3
+   openai stage_location                 30            22867.2              4435.0              1120.6            2.7
+
+==============================================================================
+Prices: current (2026-11-18)
+==============================================================================
+
+Cost of one city (15 queries), dollars:
+tier       affordable  workhorse  most_powerful
+provider                                       
+anthropic       0.854      2.295          6.847
+openai          0.452      1.302          3.988
+gemini          0.391      0.436          0.656
+
+Share of the cost that is search fees:
+tier       affordable  workhorse  most_powerful
+provider                                       
+anthropic        0.91       0.34           0.11
+openai           0.90       0.31           0.10
+gemini           0.78       0.70           0.46
+
+Total cost, affordable tier, dollars (n_queries is per model):
+provider                       anthropic  openai  gemini  all three
+m_per_cell n_cities n_queries                                      
+1          143      2160             122      65      56        243
+3          416      6255             355     188     163        706
+5          675      10140            576     305     264       1146
+7          924      13875            789     418     362       1569
+8          1047     15720            894     473     410       1777
+10         1284     19275           1096     581     502       2179
+15         1822     27345           1556     824     713       3092
+20         2320     34815           1981    1049     908       3937
+
+Total cost, workhorse tier, dollars (n_queries is per model):
+provider                       anthropic  openai  gemini  all three
+m_per_cell n_cities n_queries                                      
+1          143      2160             329     187      62        579
+3          416      6255             955     543     182       1680
+5          675      10140           1550     880     294       2724
+7          924      13875           2121    1204     403       3729
+8          1047     15720           2404    1364     457       4225
+10         1284     19275           2948    1673     560       5181
+15         1822     27345           4183    2374     795       7351
+20         2320     34815           5326    3022    1012       9359
+
+Total cost, most_powerful tier, dollars (n_queries is per model):
+provider                       anthropic  openai  gemini  all three
+m_per_cell n_cities n_queries                                      
+1          143      2160             981     573      94       1649
+3          416      6255            2851    1662     273       4786
+5          675      10140           4624    2695     443       7762
+7          924      13875           6329    3688     606      10624
+8          1047     15720           7171    4179     687      12037
+10         1284     19275           8794    5124     843      14760
+15         1822     27345          12478    7270    1195      20943
+20         2320     34815          15887    9256    1522      26665
+
+==============================================================================
+Prices: announced (2027-01-01)
+==============================================================================
+
+Cost of one city (15 queries), dollars:
+tier       affordable  workhorse  most_powerful
+provider                                       
+anthropic       0.854      2.295          6.847
+openai          0.452      1.302          3.988
+gemini          0.391      0.568          1.008
+
+Share of the cost that is search fees:
+tier       affordable  workhorse  most_powerful
+provider                                       
+anthropic        0.91       0.34           0.11
+openai           0.90       0.31           0.10
+gemini           0.78       0.53           0.30
+
+Total cost, affordable tier, dollars (n_queries is per model):
+provider                       anthropic  openai  gemini  all three
+m_per_cell n_cities n_queries                                      
+1          143      2160             122      65      56        243
+3          416      6255             355     188     163        706
+5          675      10140            576     305     264       1146
+7          924      13875            789     418     362       1569
+8          1047     15720            894     473     410       1777
+10         1284     19275           1096     581     502       2179
+15         1822     27345           1556     824     713       3092
+20         2320     34815           1981    1049     908       3937
+
+Total cost, workhorse tier, dollars (n_queries is per model):
+provider                       anthropic  openai  gemini  all three
+m_per_cell n_cities n_queries                                      
+1          143      2160             329     187      81        598
+3          416      6255             955     543     237       1735
+5          675      10140           1550     880     384       2814
+7          924      13875           2121    1204     525       3851
+8          1047     15720           2404    1364     595       4363
+10         1284     19275           2948    1673     730       5350
+15         1822     27345           4183    2374    1035       7591
+20         2320     34815           5326    3022    1318       9666
+
+Total cost, most_powerful tier, dollars (n_queries is per model):
+provider                       anthropic  openai  gemini  all three
+m_per_cell n_cities n_queries                                      
+1          143      2160             981     573     145       1699
+3          416      6255            2851    1662     420       4933
+5          675      10140           4624    2695     681       8000
+7          924      13875           6329    3688     932      10949
+8          1047     15720           7171    4179    1056      12406
+10         1284     19275           8794    5124    1295      15213
+15         1822     27345          12478    7270    1837      21584
+20         2320     34815          15887    9256    2339      27482
