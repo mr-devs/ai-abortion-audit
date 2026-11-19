@@ -45,6 +45,7 @@ Notes:
       code/generate_figures/templates/) are replaced by the file's contents,
       and `<!-- @data -->` by the page data as window.PAGE_DATA, so the page
       opens offline and can be shared as one file.
+      toolkit.page_templates.render_template does this.
 
 Input:
     - data/processed/audits/{metadata,response_text,text_citations,
@@ -69,13 +70,13 @@ Output:
 Author: Matthew DeVerna
 """
 
-import json
 import os
-import re
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from toolkit.page_templates import render_template
 
 os.chdir(Path(__file__).resolve().parent)
 
@@ -581,42 +582,6 @@ def coverage(shown, domains):
     }
 
 
-def render(data):
-    """
-    Fill the page template: inline its shared files and its data.
-
-    Parameters
-    ----------
-    data : dict
-        The page's data, embedded as window.PAGE_DATA.
-
-    Returns
-    -------
-    str
-        The finished HTML.
-    """
-    html = (TEMPLATES_DIR / TEMPLATE).read_text(encoding="utf-8")
-
-    def inline(match):
-        path = TEMPLATES_DIR / match.group(1)
-        body = path.read_text(encoding="utf-8")
-        if path.suffix == ".css":
-            return f"<style>\n{body}\n</style>"
-        return "<script>\n" + body.replace("</script", "<\\/script") + "\n</script>"
-
-    html = re.sub(r"<!-- @inline (\S+) -->", inline, html)
-    payload = json.dumps(
-        data, ensure_ascii=False, separators=(",", ":"), allow_nan=False
-    )
-    # "</" inside the JSON would end the script element early.
-    payload = payload.replace("</", "<\\/")
-    if "<!-- @data -->" not in html:
-        raise ValueError(f"{TEMPLATE} has no data marker")
-    return html.replace(
-        "<!-- @data -->", f"<script>window.PAGE_DATA = {payload};</script>"
-    )
-
-
 def write_report(data, cov, size_mb):
     """
     Write the build report.
@@ -676,7 +641,9 @@ def main():
     }
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PATH.write_text(render(data), encoding="utf-8")
+    OUTPUT_PATH.write_text(
+        render_template(TEMPLATES_DIR, TEMPLATE, data), encoding="utf-8"
+    )
     size_mb = OUTPUT_PATH.stat().st_size / 1e6
     write_report(data, cov, size_mb)
     print(f"Wrote {OUTPUT_PATH} ({size_mb:.2f} MB)")
