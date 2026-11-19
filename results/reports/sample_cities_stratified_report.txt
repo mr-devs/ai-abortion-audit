@@ -1,0 +1,717 @@
+sample_cities_stratified.py report
+
+Cities per state and size class: 5
+Seed: 20261118
+Eligible places: 19,478
+Sampled cities: 675 in 50 states
+
+By size class (population of the sampled cities):
+            cities  states  smallest   median  largest
+size_class                                            
+small          225      46         4    542.0     2462
+medium         244      49      2518   8261.5    48802
+large          206      48     50007  88883.5  8584629
+
+Cells with fewer than 5 places (all of them are sampled):
+  HI small: 0
+  MA small: 0
+  ME small: 1
+  NH small: 0
+  NV small: 4
+  RI small: 0
+  HI medium: 0
+  RI medium: 4
+  AK large: 1
+  DE large: 1
+  HI large: 1
+  KY large: 4
+  ME large: 1
+  MS large: 3
+  MT large: 4
+  ND large: 3
+  NE large: 4
+  NH large: 2
+  NM large: 4
+  RI large: 4
+  SD large: 2
+  VT large: 0
+  WV large: 0
+  WY large: 2
+
+Sampled cities:
+state_abbr size_class  draw_order   geoid                                          city_official  pop_est_2025  weight
+        AL      small           1 0130160                                          Glenwood town           153    61.4
+        AL      small           2 0170128                                           Shorter town           356    61.4
+        AL      small           3 0176584                                        Town Creek town          1067    61.4
+        AL      small           4 0109328                                        Bridgeport city          2275    61.4
+        AL      small           5 0148808                                          Millport town           963    61.4
+        AL     medium           1 0123296                                              Elba city          3408    29.2
+        AL     medium           2 0124568                                           Eufaula city         12437    29.2
+        AL     medium           3 0115064                                        Citronelle city          3897    29.2
+        AL     medium           4 0126992                                             Foley city         30354    29.2
+        AL     medium           5 0169648                                         Sheffield city          9416    29.2
+        AL      large           1 0121184                                            Dothan city         72060     2.0
+        AL      large           2 0145784                                           Madison city         67968     2.0
+        AL      large           3 0151000                                        Montgomery city        195300     2.0
+        AL      large           4 0137000                                        Huntsville city        233627     2.0
+        AL      large           5 0103076                                            Auburn city         85113     2.0
+        AK      small           1 0263610                                        Port Lions city           162    26.2
+        AK      small           2 0217410                                           Cordova city          2401    26.2
+        AK      small           3 0230060                                          Grayling city           197    26.2
+        AK      small           4 0284000                                        Whale Pass city            88    26.2
+        AK      small           5 0200065                                              Adak city           112    26.2
+        AK     medium           1 0258660                                            Palmer city          6710     3.4
+        AK     medium           2 0206520                                            Bethel city          6626     3.4
+        AK     medium           3 0236400                                Juneau city and borough         31609     3.4
+        AK     medium           4 0282200                                            Valdez city          3681     3.4
+        AK     medium           5 0238420                                             Kenai city          7924     3.4
+        AK      large           1 0203000                                 Anchorage municipality        287155     1.0
+        AZ      small           1 0483790                                         Winkelman town           290     3.0
+        AZ      small           2 0446350                                             Miami town          1514     3.0
+        AZ      small           3 0432020                                            Hayden town           510     3.0
+        AZ      small           4 0420750                                            Duncan town           672     3.0
+        AZ      small           5 0477490                                           Tusayan town           581     3.0
+        AZ     medium           1 0451600                                        Oro Valley town         48085    11.0
+        AZ     medium           2 0416410                                        Cottonwood city         12709    11.0
+        AZ     medium           3 0483160                                          Williams city          3473    11.0
+        AZ     medium           4 0468080                                          Somerton city         14934    11.0
+        AZ     medium           5 0411300                                        Cave Creek town          5160    11.0
+        AZ      large           1 0428380                                          Goodyear city        125359     4.2
+        AZ      large           2 0477000                                            Tucson city        548371     4.2
+        AZ      large           3 0455000                                           Phoenix city       1665481     4.2
+        AZ      large           4 0471510                                          Surprise city        175304     4.2
+        AZ      large           5 0446000                                              Mesa city        513656     4.2
+        AR      small           1 0553510                                          Parkdale city           163    77.2
+        AR      small           2 0550060                                          Norphlet city           717    77.2
+        AR      small           3 0551060                                 Oak Grove Heights town          1195    77.2
+        AR      small           4 0539640                                        Lewisville city           845    77.2
+        AR      small           5 0530790                                            Havana city           235    77.2
+        AR     medium           1 0548560                                         Nashville city          3945    21.2
+        AR     medium           2 0564370                                    Siloam Springs city         21298    21.2
+        AR     medium           3 0502380                                           Ashdown city          4135    21.2
+        AR     medium           4 0512820                                         Centerton city         27176    21.2
+        AR     medium           5 0504030                                        Batesville city         11860    21.2
+        AR      large           1 0560410                                            Rogers city         76956     1.8
+        AR      large           2 0524550                                        Fort Smith city         90855     1.8
+        AR      large           3 0550450                                 North Little Rock city         65120     1.8
+        AR      large           4 0535710                                         Jonesboro city         83296     1.8
+        AR      large           5 0541000                                       Little Rock city        206427     1.8
+        CA      small           1 0678106                                            Tehama city           441     6.4
+        CA      small           2 0620242                                          Dunsmuir city          1587     6.4
+        CA      small           3 0648690                                          Montague city          1157     6.4
+        CA      small           4 0623910                                          Ferndale city          1348     6.4
+        CA      small           5 0625128                                        Fort Jones city           659     6.4
+        CA     medium           1 0630798                                      Grass Valley city         14035    54.8
+        CA     medium           2 0660984                                         Rio Vista city         10523    54.8
+        CA     medium           3 0609066                                        Burlingame city         31929    54.8
+        CA     medium           4 0643280                                         Los Altos city         30965    54.8
+        CA     medium           5 0636294                                    Imperial Beach city         25206    54.8
+        CA      large           1 0624638                                            Folsom city         91983    35.4
+        CA      large           2 0656700                                            Perris city         83237    35.4
+        CA      large           3 0662364                                           Rocklin city         76821    35.4
+        CA      large           4 0645484                                           Manteca city         96693    35.4
+        CA      large           5 0682590                                       Victorville city        141395    35.4
+        CO      small           1 0885705                                       Winter Park town          1217    33.2
+        CO      small           2 0823025                                            Eckley town           232    33.2
+        CO      small           3 0820770                                           Dolores town           933    33.2
+        CO      small           4 0852350                                     Mountain View town           517    33.2
+        CO      small           5 0840790                                             Kiowa town           738    33.2
+        CO     medium           1 0867280                                            Salida city          5985    17.2
+        CO     medium           2 0817760                                             Craig city          8874    17.2
+        CO     medium           3 0822200                                             Eagle town          7280    17.2
+        CO     medium           4 0830780                                  Glenwood Springs city         10395    17.2
+        CO     medium           5 0845955                                         Lone Tree city         15278    17.2
+        CO      large           1 0843000                                          Lakewood city        156927     3.8
+        CO      large           2 0812815                                        Centennial city        108658     3.8
+        CO      large           3 0807850                                           Boulder city        105689     3.8
+        CO      large           4 0816495                                     Commerce City city         72345     3.8
+        CO      large           5 0827425                                      Fort Collins city        171500     3.8
+        CT      small           1 0902690                                         Bantam borough           772     1.4
+        CT      small           2 0988050                                       Woodmont borough          2391     1.4
+        CT      small           3 0927810                                        Fenwick borough            44     1.4
+        CT      small           4 0973700                                     Stonington borough          1017     1.4
+        CT      small           5 0934460                              Groton Long Point borough           522     1.4
+        CT     medium           1 0901150                                           Ansonia city         19216     2.2
+        CT     medium           2 0947290                                        Middletown city         48439     2.2
+        CT     medium           3 0939940                                    Jewett City borough          3456     2.2
+        CT     medium           4 0949880                                      Naugatuck borough         32230     2.2
+        CT     medium           5 0919480                                             Derby city         12925     2.2
+        CT      large           1 0980000                                         Waterbury city        115771     2.4
+        CT      large           2 0973000                                          Stamford city        139535     2.4
+        CT      large           3 0908000                                        Bridgeport city        152273     2.4
+        CT      large           4 0947515                                 Milford city (balance)         51215     2.4
+        CT      large           5 0955990                                           Norwalk city         94508     2.4
+        DE      small           1 1060290                                    Rehoboth Beach city          1309     7.0
+        DE      small           2 1033250                                            Hartly town            79     7.0
+        DE      small           3 1080830                                          Woodside town           200     7.0
+        DE      small           4 1054050                                            Odessa town           360     7.0
+        DE      small           5 1001400                                          Arden village           442     7.0
+        DE     medium           1 1050670                                            Newark city         30359     4.2
+        DE     medium           2 1047030                                        Middletown town         25798     4.2
+        DE     medium           3 1041310                                            Laurel town          4557     4.2
+        DE     medium           4 1008680                                       Bridgeville town          2997     4.2
+        DE     medium           5 1014660                                          Cheswold town          2653     4.2
+        DE      large           1 1077580                                        Wilmington city         73512     1.0
+        FL      small           1 1214850                                        Cottondale town           879    27.0
+        FL      small           2 1278925                                        Yankeetown town           637    27.0
+        FL      small           3 1253500                                       Otter Creek town           117    27.0
+        FL      small           4 1226050                                        Glen Ridge town           217    27.0
+        FL      small           5 1242150                                          McIntosh town           551    27.0
+        FL     medium           1 1247200                                          Mulberry city          4573    42.8
+        FL     medium           2 1251650                                         Opa-locka city         16177    42.8
+        FL     medium           3 1224900                                        Frostproof city          3519    42.8
+        FL     medium           4 1228175                                          Gulfport city         11404    42.8
+        FL     medium           5 1208800                                       Brooksville city         10145    42.8
+        FL      large           1 1262625                                         St. Cloud city         74960    12.4
+        FL      large           2 1254200                                        Palm Coast city        109886    12.4
+        FL      large           3 1255925                                         Pensacola city         53817    12.4
+        FL      large           4 1254075                                Palm Beach Gardens city         63883    12.4
+        FL      large           5 1230000                                           Hialeah city        230968    12.4
+        GA      small           1 1331292                                          Franklin city           999    63.0
+        GA      small           2 1374348                                        Summertown city           122    63.0
+        GA      small           3 1321688                                          Danville town           161    63.0
+        GA      small           4 1342156                                       Jenkinsburg city           422    63.0
+        GA      small           5 1351240                                          Midville city           380    63.0
+        GA     medium           1 1326084                                          Eatonton city          6749    40.6
+        GA     medium           2 1321072                                          Cuthbert city          3026    40.6
+        GA     medium           3 1319616                                           Cordele city          9652    40.6
+        GA     medium           4 1373704                                       Stockbridge city         36331    40.6
+        GA     medium           5 1300408                                           Acworth city         22925    40.6
+        GA      large           1 1303440      Athens-Clarke County unified government (balance)        128612     4.0
+        GA      large           2 1371492                                            Smyrna city         57513     4.0
+        GA      large           3 1372122                                      South Fulton city        112820     4.0
+        GA      large           4 1378800                                          Valdosta city         56186     4.0
+        GA      large           5 1373784                                        Stonecrest city         61337     4.0
+        HI      large           1 1571550                                     Urban Honolulu CDP        341868     1.0
+        ID      small           1 1655900                                          Murtaugh city           124    28.6
+        ID      small           2 1630340                                        Georgetown city           492    28.6
+        ID      small           3 1622960                                            Dubois city           516    28.6
+        ID      small           4 1655270                                     Moyie Springs city          1317    28.6
+        ID      small           5 1642580                                           Kellogg city          2456    28.6
+        ID     medium           1 1625570                                            Emmett city          8900     9.4
+        ID     medium           2 1601990                                             Ammon city         20119     9.4
+        ID     medium           3 1628990                                         Fruitland city          7213     9.4
+        ID     medium           4 1676870                                              Star city         20874     9.4
+        ID     medium           5 1666340                                          Rathdrum city         13227     9.4
+        ID      large           1 1682810                                        Twin Falls city         56216     1.6
+        ID      large           2 1639700                                       Idaho Falls city         71785     1.6
+        ID      large           3 1616750                                     Coeur d'Alene city         58179     1.6
+        ID      large           4 1656260                                             Nampa city        120384     1.6
+        ID      large           5 1608830                                        Boise City city        238429     1.6
+        IL      small           1 1708420                                     Broadlands village           303   170.8
+        IL      small           2 1736542                                       Humboldt village           354   170.8
+        IL      small           3 1737777                                      Irvington village           566   170.8
+        IL      small           4 1768510                                          Secor village           335   170.8
+        IL      small           5 1770226                                     Smithfield village           181   170.8
+        IL     medium           1 1742028                                        Lansing village         28068    81.8
+        IL     medium           2 1724816                                         Fairfield city          4794    81.8
+        IL     medium           3 1781087                                       Wheeling village         38391    81.8
+        IL     medium           4 1770564                               South Barrington village          5071    81.8
+        IL     medium           5 1746916                                            Marion city         17148    81.8
+        IL      large           1 1779293                                          Waukegan city         87940     6.2
+        IL      large           2 1707133                                    Bolingbrook village         74803     6.2
+        IL      large           3 1720591                                  Downers Grove village         50365     6.2
+        IL      large           4 1772000                                       Springfield city        112989     6.2
+        IL      large           5 1751622                                        Naperville city        153114     6.2
+        IN      small           1 1840662                                         La Crosse town           556    78.0
+        IN      small           2 1808146                                         Brookston town          1659    78.0
+        IN      small           3 1842192                                            La Paz town           467    78.0
+        IN      small           4 1845864                                              Macy town           194    78.0
+        IN      small           5 1830024                                           Griffin town           139    78.0
+        IN     medium           1 1868832                                           Seymour city         22450    30.8
+        IN     medium           2 1802674                                            Auburn city         14068    30.8
+        IN     medium           3 1884122                                           Whiting city          4479    30.8
+        IN     medium           4 1819270                                              Dyer town         16273    30.8
+        IN     medium           5 1816138                                       Crown Point city         35616    30.8
+        IN      large           1 1801468                                          Anderson city         56153     4.4
+        IN      large           2 1840392                                            Kokomo city         59999     4.4
+        IN      large           3 1810342                                            Carmel city        105634     4.4
+        IN      large           4 1854180                                       Noblesville city         76111     4.4
+        IN      large           5 1851876                                            Muncie city         65466     4.4
+        IA      small           1 1906490                                         Bevington city            60   160.0
+        IA      small           2 1905905                                            Benton city            40   160.0
+        IA      small           3 1977970                                           Thurman city           163   160.0
+        IA      small           4 1948990                                            Manson city          1617   160.0
+        IA      small           5 1939855                                             Joice city           207   160.0
+        IA     medium           1 1939450                                         Jefferson city          4150    25.6
+        IA     medium           2 1972390                                           Sheldon city          5575    25.6
+        IA     medium           3 1928515                                        Fort Dodge city         24837    25.6
+        IA     medium           4 1923115                                        Dyersville city          4574    25.6
+        IA     medium           5 1924600                                          Eldridge city          6954    25.6
+        IA      large           1 1912000                                      Cedar Rapids city        137935     2.2
+        IA      large           2 1921000                                        Des Moines city        212086     2.2
+        IA      large           3 1938595                                         Iowa City city         76229     2.2
+        IA      large           4 1982425                                          Waterloo city         66919     2.2
+        IA      large           5 1973335                                        Sioux City city         86356     2.2
+        KS      small           1 2068650                                       Strong City city           385   105.2
+        KS      small           2 2079250                                           Willard city            68   105.2
+        KS      small           3 2071125                                           Towanda city          1426   105.2
+        KS      small           4 2044150                                           Mahaska city            43   105.2
+        KS      small           5 2038775                                            Latham city            99   105.2
+        KS     medium           1 2033425                                           Hugoton city          3545    18.0
+        KS     medium           2 2054250                                             Paola city          5880    18.0
+        KS     medium           3 2053550                                            Ottawa city         12716    18.0
+        KS     medium           4 2024000                                        Fort Scott city          7500    18.0
+        KS     medium           5 2031675                                          Hiawatha city          3124    18.0
+        KS      large           1 2036000                                       Kansas City city        157805     1.8
+        KS      large           2 2038900                                          Lawrence city         96367     1.8
+        KS      large           3 2079000                                           Wichita city        400987     1.8
+        KS      large           4 2039350                                            Lenexa city         60506     1.8
+        KS      large           5 2052575                                            Olathe city        150025     1.8
+        KY      small           1 2176380                                         Thornhill city           188    58.2
+        KY      small           2 2174316                                           Sturgis city          1637    58.2
+        KY      small           3 2182272                                       Wheelwright city          1048    58.2
+        KY      small           4 2151564                                            Mentor city           230    58.2
+        KY      small           5 2152842                                Mockingbird Valley city           188    58.2
+        KY     medium           1 2170050                                       Shelbyville city         18453    24.4
+        KY     medium           2 2137918                                      Hopkinsville city         30411    24.4
+        KY     medium           3 2154084                                    Mount Sterling city          7586    24.4
+        KY     medium           4 2163138                                         Princeton city          6168    24.4
+        KY     medium           5 2173164                                           Stanton city          3153    24.4
+        KY      large           1 2148006 Louisville/Jefferson County metro government (balance)        641962     1.0
+        KY      large           2 2146027                         Lexington-Fayette urban county        329751     1.0
+        KY      large           3 2158620                                         Owensboro city         60892     1.0
+        KY      large           4 2108902                                     Bowling Green city         78505     1.0
+        LA      small           1 2204580                                            Basile town          1192    39.6
+        LA      small           2 2206925                                            Benton town          2118    39.6
+        LA      small           3 2272800                                        Stanley village           126    39.6
+        LA      small           4 2282565                                            Wisner town           742    39.6
+        LA      small           5 2215290                                      Choudrant village          1032    39.6
+        LA     medium           1 2210075                                         Broussard city         15799    19.8
+        LA     medium           2 2248750                                        Marksville city          4744    19.8
+        LA     medium           3 2259340                                         Patterson city          5565    19.8
+        LA     medium           4 2225440                                          Ferriday town          2984    19.8
+        LA     medium           5 2248225                                        Mandeville city         12918    19.8
+        LA      large           1 2255000                                       New Orleans city        362154     1.6
+        LA      large           2 2267303                                        St. George city         78536     1.6
+        LA      large           3 2241155                                      Lake Charles city         82676     1.6
+        LA      large           4 2239475                                            Kenner city         65136     1.6
+        LA      large           5 2240735                                         Lafayette city        123311     1.6
+        ME      small           1 2321730                                          Eastport city          1285     1.0
+        ME     medium           1 2323200                                         Ellsworth city          8862     4.2
+        ME     medium           2 2303950                                           Belfast city          6988     4.2
+        ME     medium           3 2360825                                      Presque Isle city          8694     4.2
+        ME     medium           4 2363590                                          Rockland city          7142     4.2
+        ME     medium           5 2338740                                          Lewiston city         38866     4.2
+        ME      large           1 2360545                                          Portland city         69911     1.0
+        MD      small           1 2435200                                        Greensboro town          1962    18.0
+        MD      small           2 2479875                                    Upper Marlboro town           708    18.0
+        MD      small           3 2453625                                       Morningside town          1232    18.0
+        MD      small           4 2427400                                 Fairmount Heights town          1528    18.0
+        MD      small           5 2452825                                        Millington town           544    18.0
+        MD     medium           1 2455400                                    New Carrollton city         13644    12.4
+        MD     medium           2 2416225                                       Chestertown town          5658    12.4
+        MD     medium           3 2445750                                          La Plata town         12137    12.4
+        MD     medium           4 2462850                                       Poolesville town          5942    12.4
+        MD     medium           5 2453875                                        Mount Airy town          9857    12.4
+        MD      large           1 2408775                                             Bowie city         58383     1.0
+        MD      large           2 2404000                                         Baltimore city        569997     1.0
+        MD      large           3 2467675                                         Rockville city         67563     1.0
+        MD      large           4 2430325                                         Frederick city         92059     1.0
+        MD      large           5 2431175                                      Gaithersburg city         71113     1.0
+        MA     medium           1 2523875                                         Fitchburg city         42136     6.4
+        MA     medium           2 2501185                                          Amesbury city         17588     6.4
+        MA     medium           3 2507740                                    Braintree Town city         38957     6.4
+        MA     medium           4 2581035                                            Woburn city         43962     6.4
+        MA     medium           5 2577890                             West Springfield Town city         28829     6.4
+        MA      large           1 2537000                                            Lowell city        119971     5.2
+        MA      large           2 2509000                                          Brockton city        106134     5.2
+        MA      large           3 2578972                                     Weymouth Town city         59759     5.2
+        MA      large           4 2545560                                            Newton city         90741     5.2
+        MA      large           5 2552490                                           Peabody city         55953     5.2
+        MI      small           1 2603200                                      Applegate village           227    62.4
+        MI      small           2 2681700                                     Vanderbilt village           530    62.4
+        MI      small           3 2632980                                       Goodrich village          2003    62.4
+        MI      small           4 2661020                              Orchard Lake Village city          2214    62.4
+        MI      small           5 2655100                                          Montague city          2424    62.4
+        MI     medium           1 2686780                                         Whitehall city          3205    39.4
+        MI     medium           2 2614200                                     Cedar Springs city          3789    39.4
+        MI     medium           3 2633340                                       Grand Haven city         11038    39.4
+        MI     medium           4 2668760                                       River Rouge city          6814    39.4
+        MI     medium           5 2618300                                           Corunna city          3000    39.4
+        MI      large           1 2674900                                        Southfield city         76111     4.8
+        MI      large           2 2669035                                   Rochester Hills city         77539     4.8
+        MI      large           3 2680700                                              Troy city         88733     4.8
+        MI      large           4 2686000                                          Westland city         82333     4.8
+        MI      large           5 2646000                                           Lansing city        113884     4.8
+        MN      small           1 2707282                                            Braham city          1789   123.8
+        MN      small           2 2719286                                             Emily city           870   123.8
+        MN      small           3 2737412                                           Lismore city           207   123.8
+        MN      small           4 2727116                                          Hardwick city           187   123.8
+        MN      small           5 2769304                                      West Concord city           842   123.8
+        MN     medium           1 2718674                                         Elk River city         27896    43.4
+        MN     medium           2 2738060                                      Long Prairie city          3830    43.4
+        MN     medium           3 2747104                                        North Oaks city          5283    43.4
+        MN     medium           4 2720420                                    Falcon Heights city          5071    43.4
+        MN     medium           5 2711008                                         Chatfield city          3018    43.4
+        MN      large           1 2706616                                       Bloomington city         89034     4.0
+        MN      large           2 2713114                                       Coon Rapids city         64193     4.0
+        MN      large           3 2740166                                       Maple Grove city         73893     4.0
+        MN      large           4 2735180                                         Lakeville city         79270     4.0
+        MN      large           5 2708794                                        Burnsville city         65244     4.0
+        MS      small           1 2818180                                           Decatur town          1878    42.6
+        MS      small           2 2845120                                          Marietta town           197    42.6
+        MS      small           3 2806060                                      Big Creek village           124    42.6
+        MS      small           4 2812900                                        Charleston city          1688    42.6
+        MS      small           5 2845240                                             Marks city          1198    42.6
+        MS     medium           1 2813820                                        Clarksdale city         13643    16.6
+        MS     medium           2 2831020                                       Hattiesburg city         48802    16.6
+        MS     medium           3 2806220                                            Biloxi city         48516    16.6
+        MS     medium           4 2822020                                        Ellisville city          4473    16.6
+        MS     medium           5 2811780                                          Carthage city          4864    16.6
+        MS      large           1 2869280                                         Southaven city         57819     1.0
+        MS      large           2 2829700                                          Gulfport city         76506     1.0
+        MS      large           3 2836000                                           Jackson city        141196     1.0
+        MO      small           1 2968888                               South Greenfield village           123   144.6
+        MO      small           2 2933760                                         Hunnewell city           133   144.6
+        MO      small           3 2918658                                          Dearborn city           518   144.6
+        MO      small           4 2900712                                      Allendale village            48   144.6
+        MO      small           5 2966476                                 Sedgewickville village           192   144.6
+        MO     medium           1 2971368                                       Sugar Creek city          3209    39.8
+        MO     medium           2 2946586                                  Maryland Heights city         27559    39.8
+        MO     medium           3 2941870                                         Lexington city          4568    39.8
+        MO     medium           4 2952616                                              Nixa city         26597    39.8
+        MO     medium           5 2926182                                            Fulton city         12853    39.8
+        MO      large           1 2964550                                        St. Joseph city         71001     2.6
+        MO      large           2 2935000                                      Independence city        121675     2.6
+        MO      large           3 2937592                                            Joplin city         53930     2.6
+        MO      large           4 2906652                                      Blue Springs city         61632     2.6
+        MO      large           5 2938000                                       Kansas City city        521220     2.6
+        MT      small           1 3051550                                             Moore town           203    19.6
+        MT      small           2 3076225                                            Valier town           537    19.6
+        MT      small           3 3067600                                          Sheridan town           779    19.6
+        MT      small           4 3080050                             White Sulphur Springs city          1056    19.6
+        MT      small           5 3003400                                         Bainville town           266    19.6
+        MT     medium           1 3081475                                        Wolf Point city          2531     5.0
+        MT     medium           2 3043375                                         Lewistown city          6179     5.0
+        MT     medium           3 3019825                                        Deer Lodge city          3025     5.0
+        MT     medium           4 3031075                                           Glasgow city          3145     5.0
+        MT     medium           5 3004975                                          Belgrade city         13107     5.0
+        MT      large           1 3008950                                           Bozeman city         58814     1.0
+        MT      large           2 3050200                                          Missoula city         78903     1.0
+        MT      large           3 3032800                                       Great Falls city         60208     1.0
+        MT      large           4 3006550                                          Billings city        121239     1.0
+        NE      small           1 3111825                                            Curtis city           843    95.4
+        NE      small           2 3105630                                      Blue Springs city           278    95.4
+        NE      small           3 3113365                                       Doniphan village           819    95.4
+        NE      small           4 3145400                                   Silver Creek village           323    95.4
+        NE      small           5 3147815                                          Superior city          1821    95.4
+        NE     medium           1 3150020                                            Valley city          3412     9.4
+        NE     medium           2 3108605                                           Chadron city          4975     9.4
+        NE     medium           3 3118580                                            Gering city          8535     9.4
+        NE     medium           4 3133705                                     Nebraska City city          7512     9.4
+        NE     medium           5 3116655                                        Falls City city          3988     9.4
+        NE      large           1 3137000                                             Omaha city        488797     1.0
+        NE      large           2 3103950                                          Bellevue city         64863     1.0
+        NE      large           3 3128000                                           Lincoln city        301522     1.0
+        NE      large           4 3119595                                      Grand Island city         53943     1.0
+        NV      small           1 3208900                                            Carlin city          2011     1.0
+        NV      small           2 3243000                                          Lovelock city          1771     1.0
+        NV      small           3 3208500                                          Caliente city           943     1.0
+        NV      small           4 3283000                                             Wells city          1245     1.0
+        NV     medium           1 3224100                                            Fallon city          9570     1.8
+        NV     medium           2 3283730                                     West Wendover city          4576     1.8
+        NV     medium           3 3224900                                           Fernley city         26214     1.8
+        NV     medium           4 3222500                                              Elko city         21019     1.8
+        NV     medium           5 3206500                                      Boulder City city         14884     1.8
+        NV      large           1 3251800                                   North Las Vegas city        296653     1.2
+        NV      large           2 3231900                                         Henderson city        353289     1.2
+        NV      large           3 3240000                                         Las Vegas city        679817     1.2
+        NV      large           4 3260600                                              Reno city        283621     1.2
+        NV      large           5 3209700                                            Carson City         58571     1.2
+        NH     medium           1 3369940                                       Somersworth city         12171     2.2
+        NH     medium           2 3314200                                           Concord city         44597     2.2
+        NH     medium           3 3362900                                        Portsmouth city         23028     2.2
+        NH     medium           4 3327380                                          Franklin city          8839     2.2
+        NH     medium           5 3339300                                             Keene city         23072     2.2
+        NH      large           1 3345140                                        Manchester city        116818     1.0
+        NH      large           2 3350260                                            Nashua city         92435     1.0
+        NJ      small           1 3416660                                           Deal borough           894    14.8
+        NJ      small           2 3421570                                    Englishtown borough          2407    14.8
+        NJ      small           3 3426070                                      Gibbsboro borough          2257    14.8
+        NJ      small           4 3464320                                     Rocky Hill borough           751    14.8
+        NJ      small           5 3471010                                   Stone Harbor borough           778    14.8
+        NJ     medium           1 3469390                               South Plainfield borough         24891    46.4
+        NJ     medium           2 3429220                                        Hamburg borough          3345    46.4
+        NJ     medium           3 3406670                                        Bordentown city          4108    46.4
+        NJ     medium           4 3444880                                        Maywood borough         10166    46.4
+        NJ     medium           5 3477270                                     Washington borough          7326    46.4
+        NJ      large           1 3457000                                          Paterson city        161793     3.4
+        NJ      large           2 3413690                                           Clifton city         91127     3.4
+        NJ      large           3 3474000                                           Trenton city         91506     3.4
+        NJ      large           4 3421000                                         Elizabeth city        141675     3.4
+        NJ      large           5 3432250                                           Hoboken city         59027     3.4
+        NM      small           1 3583340                                    Wagon Mound village           261    12.4
+        NM      small           2 3585300                                   Williamsburg village           458    12.4
+        NM      small           3 3524610                                         Encino village            56    12.4
+        NM      small           4 3576480                                Taos Ski Valley village            81    12.4
+        NM      small           5 3535320                                  Jemez Springs village           205    12.4
+        NM     medium           1 3530490                                            Grants city          8933     7.8
+        NM     medium           2 3576200                                              Taos town          6526     7.8
+        NM     medium           3 3505220                                           Artesia city         12735     7.8
+        NM     medium           4 3562060                                             Raton city          5952     7.8
+        NM     medium           5 3507880                                        Bloomfield city          7335     7.8
+        NM      large           1 3570500                                          Santa Fe city         89837     1.0
+        NM      large           2 3539380                                        Las Cruces city        116978     1.0
+        NM      large           3 3563460                                        Rio Rancho city        114419     1.0
+        NM      large           4 3502000                                       Albuquerque city        556588     1.0
+        NY      small           1 3611825                                      Cambridge village          1815    64.8
+        NY      small           2 3604803                                 Baxter Estates village          1014    64.8
+        NY      small           3 3601154                                      Alexander village           489    64.8
+        NY      small           4 3616815                                     Cold Brook village           255    64.8
+        NY      small           5 3612958                                           Cato village           517    64.8
+        NY     medium           1 3654837                                            Oneida city         10009    51.4
+        NY     medium           2 3632710                             Hastings-on-Hudson village          8440    51.4
+        NY     medium           3 3679092                                     Wellsville village          4504    51.4
+        NY     medium           4 3632325                                       Harriman village          2596    51.4
+        NY     medium           5 3606607                                        Binghamton city         46418    51.4
+        NY      large           1 3611000                                           Buffalo city        274613     2.6
+        NY      large           2 3650617                                      New Rochelle city         85864     2.6
+        NY      large           3 3633139                                      Hempstead village         59819     2.6
+        NY      large           4 3681677                                      White Plains city         62871     2.6
+        NY      large           5 3651000                                          New York city       8584629     2.6
+        NC      small           1 3703500                                        Banner Elk town          1242    63.0
+        NC      small           2 3755040                                           Ramseur town          1806    63.0
+        NC      small           3 3704960                                           Belwood town           876    63.0
+        NC      small           4 3706740                                             Bogue town           706    63.0
+        NC      small           5 3758420                                              Ruth town           345    63.0
+        NC     medium           1 3758630                                         St. James town          7318    42.2
+        NC     medium           2 3710680                                          Carthage town          3070    42.2
+        NC     medium           3 3710620                                          Carrboro town         20962    42.2
+        NC     medium           4 3704840                                           Belmont city         16415    42.2
+        NC     medium           5 3704950                                          Belville town          3199    42.2
+        NC      large           1 3755000                                           Raleigh city        506306     4.6
+        NC      large           2 3701520                                              Apex town         80419     4.6
+        NC      large           3 3734200                                      Jacksonville city         72732     4.6
+        NC      large           4 3709060                                        Burlington city         61496     4.6
+        NC      large           5 3712000                                         Charlotte city        964784     4.6
+        ND      small           1 3821220                                            Dwight city            77    67.4
+        ND      small           2 3802860                                            Ardoch city            31    67.4
+        ND      small           3 3808460                                         Bottineau city          2152    67.4
+        ND      small           4 3812820                                            Cathay city            19    67.4
+        ND      small           5 3814660                                         Cleveland city            81    67.4
+        ND     medium           1 3831820                                           Grafton city          4023     3.0
+        ND     medium           2 3846640                                           Lincoln city          4493     3.0
+        ND     medium           3 3883860                                      Watford City city          6378     3.0
+        ND     medium           4 3849900                                            Mandan city         25061     3.0
+        ND     medium           5 3881180                                       Valley City city          6430     3.0
+        ND      large           1 3807200                                          Bismarck city         77963     1.0
+        ND      large           2 3825700                                             Fargo city        136275     1.0
+        ND      large           3 3832060                                       Grand Forks city         60365     1.0
+        OH      small           1 3908532                                          Brice village           110   113.0
+        OH      small           2 3968742                                        Roswell village           209   113.0
+        OH      small           3 3949966                                        Midvale village           654   113.0
+        OH      small           4 3974034                                   Spencerville village          2165   113.0
+        OH      small           5 3924598                                         Edison village           449   113.0
+        OH     medium           1 3966894                                  Richmond Heights city         10475    68.4
+        OH     medium           2 3955650                                   Newton Falls village          4504    68.4
+        OH     medium           3 3901798                                           Amherst city         12974    68.4
+        OH     medium           4 3968056                                       Rocky River city         21397    68.4
+        OH     medium           5 3904920                                   Bedford Heights city         10691    68.4
+        OH      large           1 3940040                                         Kettering city         57396     3.4
+        OH      large           2 3933012                                          Hamilton city         64644     3.4
+        OH      large           3 3901000                                             Akron city        189691     3.4
+        OH      large           4 3961000                                             Parma city         78581     3.4
+        OH      large           5 3977000                                            Toledo city        263423     3.4
+        OK      small           1 4008300                                           Bradley town            85    92.4
+        OK      small           2 4007300                                        Boise City city          1040    92.4
+        OK      small           3 4029900                                            Goltry town           248    92.4
+        OK      small           4 4001150                                          Alderson town           220    92.4
+        OK      small           5 4017050                                         Cooperton town             4    92.4
+        OK     medium           1 4046500                                          Marietta city          2982    23.6
+        OK     medium           2 4046050                                            Mangum city          2683    23.6
+        OK     medium           3 4023500                                          Elk City city         11335    23.6
+        OK     medium           4 4031600                                             Grove city          7399    23.6
+        OK     medium           5 4008900                                           Bristow city          4381    23.6
+        OK      large           1 4009050                                      Broken Arrow city        124991     2.0
+        OK      large           2 4052500                                            Norman city        130943     2.0
+        OK      large           3 4041850                                            Lawton city         90503     2.0
+        OK      large           4 4070300                                        Stillwater city         50046     2.0
+        OK      large           5 4048350                                      Midwest City city         58799     2.0
+        OR      small           1 4144050                                            Lowell city          1283    26.6
+        OR      small           2 4151050                                      Myrtle Point city          2462    26.6
+        OR      small           3 4131600                                            Haines city           375    26.6
+        OR      small           4 4103200                                            Athena city          1187    26.6
+        OR      small           5 4153300                                      North Powder city           500    26.6
+        OR     medium           1 4116950                                          Creswell city          5566    19.0
+        OR     medium           2 4112400                                     Central Point city         19139    19.0
+        OR     medium           3 4115350                                          Coquille city          3943    19.0
+        OR     medium           4 4138500                                            Keizer city         39140    19.0
+        OR     medium           5 4134900                                        Hood River city          8315    19.0
+        OR      large           1 4105350                                         Beaverton city         97842     2.4
+        OR      large           2 4134100                                         Hillsboro city        111126     2.4
+        OR      large           3 4123850                                            Eugene city        178618     2.4
+        OR      large           4 4115800                                         Corvallis city         61499     2.4
+        OR      large           5 4131250                                           Gresham city        111513     2.4
+        PA      small           1 4287040                                            Yoe borough          1058   127.6
+        PA      small           2 4240400                                         Koppel borough           693   127.6
+        PA      small           3 4274104                                   Stewartstown borough          2225   127.6
+        PA      small           4 4268104                                    Scalp Level borough           716   127.6
+        PA      small           5 4279768                                     Vanderbilt borough           395   127.6
+        PA     medium           1 4262320                                       Port Vue borough          3519    73.4
+        PA     medium           2 4235520                                      Honesdale borough          4417    73.4
+        PA     medium           3 4268312                               Schuylkill Haven borough          5253    73.4
+        PA     medium           4 4216128                                         Coplay borough          3532    73.4
+        PA     medium           5 4254952                                     North East borough          4018    73.4
+        PA      large           1 4260000                                      Philadelphia city       1574281     1.8
+        PA      large           2 4263624                                           Reading city         95832     1.8
+        PA      large           3 4261000                                        Pittsburgh city        307632     1.8
+        PA      large           4 4202000                                         Allentown city        126044     1.8
+        PA      large           5 4206088                                         Bethlehem city         79644     1.8
+        RI     medium           1 4422960                                   East Providence city         48249     1.0
+        RI     medium           2 4414140                                     Central Falls city         23124     1.0
+        RI     medium           3 4480780                                        Woonsocket city         44580     1.0
+        RI     medium           4 4449960                                           Newport city         24251     1.0
+        RI      large           1 4459000                                        Providence city        195310     1.0
+        RI      large           2 4474300                                           Warwick city         84187     1.0
+        RI      large           3 4454640                                         Pawtucket city         77065     1.0
+        RI      large           4 4419180                                          Cranston city         84647     1.0
+        SC      small           1 4572745                                        Turbeville town           751    33.8
+        SC      small           2 4570045                                           Stuckey town           186    33.8
+        SC      small           3 4547320                                           Monetta town           212    33.8
+        SC      small           4 4567255                                          Snelling town           251    33.8
+        SC      small           5 4519870                                           Donalds town           317    33.8
+        SC     medium           1 4535755                                             Inman city          3458    18.6
+        SC     medium           2 4572430                                    Travelers Rest city          9135    18.6
+        SC     medium           3 4554025                                          Pageland town          2518    18.6
+        SC     medium           4 4563250                                            Saluda town          3086    18.6
+        SC     medium           5 4575580                                          Wellford city          3914    18.6
+        SC      large           1 4570270                                       Summerville town         53177     1.8
+        SC      large           2 4530850                                        Greenville city         75310     1.8
+        SC      large           3 4530985                                             Greer city         50007     1.8
+        SC      large           4 4529815                                       Goose Creek city         52010     1.8
+        SC      large           5 4561405                                         Rock Hill city         75911     1.8
+        SD      small           1 4621060                                            Farmer town            16    56.2
+        SD      small           2 4627420                                           Harrold town            96    56.2
+        SD      small           3 4620380                                           Fairfax town           100    56.2
+        SD      small           4 4610220                                          Carthage city           127    56.2
+        SD      small           5 4615700                                          Deadwood city          1360    56.2
+        SD     medium           1 4666700                                        Vermillion city         11720     5.4
+        SD     medium           2 4662100                                           Sturgis city          6922     5.4
+        SD     medium           3 4607580                                         Brookings city         25355     5.4
+        SD     medium           4 4627540                                          Hartford city          3635     5.4
+        SD     medium           5 4630220                                       Hot Springs city          3670     5.4
+        SD      large           1 4659020                                       Sioux Falls city        213748     1.0
+        SD      large           2 4652980                                        Rapid City city         80589     1.0
+        TN      small           1 4759240                                     Pleasant Hill town           542    39.2
+        TN      small           2 4756870                               Parker's Crossroads city           287    39.2
+        TN      small           3 4763080                                         Ridgeside city           441    39.2
+        TN      small           4 4760500                                Powells Crossroads town          1296    39.2
+        TN      small           5 4733400                                             Henry town           457    39.2
+        TN     medium           1 4730980                                       Greeneville town         16141    26.0
+        TN     medium           2 4708540                                           Bristol city         28107    26.0
+        TN     medium           3 4781560                                          Woodbury town          2828    26.0
+        TN     medium           4 4755800                                    Oliver Springs town          3433    26.0
+        TN     medium           5 4743140                                        Livingston town          4147    26.0
+        TN      large           1 4751560                                      Murfreesboro city        171178     3.8
+        TN      large           2 4737640                                           Jackson city         69339     3.8
+        TN      large           3 4703440                                          Bartlett city         56416     3.8
+        TN      large           4 4769420                                            Smyrna town         63321     3.8
+        TN      large           5 4714000                                       Chattanooga city        194144     3.8
+        TX      small           1 4836128                                             Iraan city           998   136.6
+        TX      small           2 4818128                                             Cumby city           726   136.6
+        TX      small           3 4868504                                             Smyer town           448   136.6
+        TX      small           4 4842028                                             Leary city           430   136.6
+        TX      small           5 4879828                                            Winona town           747   136.6
+        TX     medium           1 4824036                                              Elsa city          5820    93.0
+        TX     medium           2 4869476                                          Spearman city          2956    93.0
+        TX     medium           3 4803336                                           Annetta town          3546    93.0
+        TX     medium           4 4869908                                          Stafford city         18043    93.0
+        TX     medium           5 4825752                                            Ferris city          4291    93.0
+        TX      large           1 4829336                                        Georgetown city        106907    15.2
+        TX      large           2 4863500                                        Round Rock city        141282    15.2
+        TX      large           3 4846452                                         Mansfield city         84444    15.2
+        TX      large           4 4828068                                         Galveston city         53636    15.2
+        TX      large           5 4820092                                            DeSoto city         56681    15.2
+        UT      small           1 4915720                                         Copperton city           770    28.4
+        UT      small           2 4935300                                           Hildale city          1319    28.4
+        UT      small           3 4948300                              Marriott-Slaterville city          2286    28.4
+        UT      small           4 4922540                                              Elmo town           421    28.4
+        UT      small           5 4925290                                          Fielding town           626    28.4
+        UT     medium           1 4916270                                Cottonwood Heights city         32265    18.8
+        UT     medium           2 4931120                                       Grantsville city         16472    18.8
+        UT     medium           3 4958070                                         Park City city          8587    18.8
+        UT     medium           4 4925510                                          Fillmore city          2874    18.8
+        UT     medium           5 4965110                                               Roy city         38794    18.8
+        UT      large           1 4953230                                            Murray city         53297     3.8
+        UT      large           2 4950150                                         Millcreek city         63926     3.8
+        UT      large           3 4957300                                              Orem city         95214     3.8
+        UT      large           4 4934970                                          Herriman city         63282     3.8
+        UT      large           5 4967000                                    Salt Lake City city        218428     3.8
+        VT      small           1 5042700                                     Manchester village           757     5.6
+        VT      small           2 5053125                                 Old Bennington village           122     5.6
+        VT      small           3 5043525                                     Marshfield village           267     5.6
+        VT      small           4 5000850                                        Alburgh village           606     5.6
+        VT      small           5 5034975                                      Hyde Park village           424     5.6
+        VT     medium           1 5085150                                          Winooski city          8239     2.2
+        VT     medium           2 5074650                                         Vergennes city          2559     2.2
+        VT     medium           3 5024400                                    Essex Junction city         10921     2.2
+        VT     medium           4 5010675                                        Burlington city         44019     2.2
+        VT     medium           5 5048850                                           Newport city          4274     2.2
+        VA      small           1 5175024                                           Stanley town          1704    28.0
+        VA      small           2 5126416                                            Exmore town          1396    28.0
+        VA      small           3 5183600                                           Waverly town          1936    28.0
+        VA      small           4 5141832                                         Kenbridge town          1103    28.0
+        VA      small           5 5125008                                          Edinburg town          1225    28.0
+        VA     medium           1 5165392                                           Radford city         17243    15.0
+        VA     medium           2 5100148                                          Abingdon town          8284    15.0
+        VA     medium           3 5176000                                         Strasburg town          7380    15.0
+        VA     medium           4 5170000                                             Salem city         25816    15.0
+        VA     medium           5 5106968                                        Berryville town          4828    15.0
+        VA      large           1 5182000                                    Virginia Beach city        453737     2.4
+        VA      large           2 5116000                                        Chesapeake city        255332     2.4
+        VA      large           3 5147672                                         Lynchburg city         81347     2.4
+        VA      large           4 5164000                                        Portsmouth city         96777     2.4
+        VA      large           5 5135624                                      Harrisonburg city         50839     2.4
+        WA      small           1 5327855                                      Grand Coulee city           947    25.2
+        WA      small           2 5365625                                        South Bend city          1790    25.2
+        WA      small           3 5322990                                         Fairfield town           590    25.2
+        WA      small           4 5326140                                          Garfield town           542    25.2
+        WA      small           5 5333000                                            Ilwaco city          1112    25.2
+        WA     medium           1 5322745                                           Everson city          3254    25.8
+        WA     medium           2 5334645                                            Kalama city          3165    25.8
+        WA     medium           3 5313785                                            Colfax city          2667    25.8
+        WA     medium           4 5327365                                          Gold Bar city          2561    25.8
+        WA     medium           5 5368750                                         Sunnyside city         16430    25.8
+        WA      large           1 5305280                                        Bellingham city         96395     5.2
+        WA      large           2 5357745                                            Renton city        104975     5.2
+        WA      large           3 5335940                                          Kirkland city         97410     5.2
+        WA      large           4 5322640                                           Everett city        113567     5.2
+        WA      large           5 5336745                                             Lacey city         58833     5.2
+        WV      small           1 5437636                                            Hinton city          2149    36.2
+        WV      small           2 5454100                                        Mill Creek town           532    36.2
+        WV      small           3 5452180                                             Mason town           832    36.2
+        WV      small           4 5414524                                      Chapmanville town           936    36.2
+        WV      small           5 5413525                                        Carpendale town           824    36.2
+        WV     medium           1 5443180                                            Kenova city          2841     9.8
+        WV     medium           2 5456020                                       Moundsville city          7659     9.8
+        WV     medium           3 5422564                                            Dunbar city          7050     9.8
+        WV     medium           4 5414610                                      Charles Town city          9329     9.8
+        WV     medium           5 5439460                                        Huntington city         44815     9.8
+        WI      small           1 5559475                                     Ogdensburg village           178    74.0
+        WI      small           2 5506225                                    Bell Center village           106    74.0
+        WI      small           3 5573625                                       Shiocton village           935    74.0
+        WI      small           4 5510500                                          Bruce village           749    74.0
+        WI      small           5 5588825                                        Woodman village           126    74.0
+        WI     medium           1 5567625                                   Richland Center city          5020    45.2
+        WI     medium           2 5578600                                       Sun Prairie city         39227    45.2
+        WI     medium           3 5504625                                           Baraboo city         13224    45.2
+        WI     medium           4 5513375                                         Cedarburg city         12916    45.2
+        WI     medium           5 5530000                                        Grafton village         13389    45.2
+        WI      large           1 5553000                                         Milwaukee city        562407     2.4
+        WI      large           2 5584250                                          Waukesha city         70872     2.4
+        WI      large           3 5539225                                           Kenosha city         99239     2.4
+        WI      large           4 5502375                                          Appleton city         75452     2.4
+        WI      large           5 5522300                                        Eau Claire city         72465     2.4
+        WY      small           1 5615325                                         Clearmont town           123    15.0
+        WY      small           2 5615905                                         Cokeville town           486    15.0
+        WY      small           3 5674775                                          Superior town           180    15.0
+        WY      small           4 5660130                                         Pavillion town           228    15.0
+        WY      small           5 5643455                                          La Barge town           391    15.0
+        WY     medium           1 5605245                                          Bar Nunn town          3012     4.4
+        WY     medium           2 5677530                                        Torrington city          6205     4.4
+        WY     medium           3 5644760                                            Lander city          7379     4.4
+        WY     medium           4 5625620                                          Evanston city         11705     4.4
+        WY     medium           5 5684925                                           Worland city          4730     4.4
+        WY      large           1 5613900                                          Cheyenne city         66507     1.0
+        WY      large           2 5613150                                            Casper city         58771     1.0

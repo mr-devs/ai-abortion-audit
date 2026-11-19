@@ -15,6 +15,8 @@ Each audit script discovers runs through taxman's `manifest.json` files (complet
 - [`clean_guttmacher.py`](clean_guttmacher.py): Turns the newest raw Guttmacher download into one JSONL record per state and a CSV of each state's policy category and rank.
 - [`build_city_boundaries.py`](build_city_boundaries.py): Joins the city sample to the Census 2025 TIGER/Line places file on the place GEOID, adding each city's legal limits and Census internal point.
 - [`build_state_neighbors.py`](build_state_neighbors.py): Builds the lookup of states that physically touch (land borders, plus the two Four Corners point contacts, flagged) from the Census 1:500k state outlines.
+- [`build_place_covariates.py`](build_place_covariates.py): Builds one row per eligible place in the 50 states with the variables used to describe a sample of cities: population, population density, median household income, and, for cities in total-ban states, the distance to the nearest friendly state's border; everything is matched on the place GEOID.
+- [`sample_cities_stratified.py`](sample_cities_stratified.py): Draws the study's size-stratified random sample of cities with a fixed seed (5 at random from each of three population size classes in every state), with each city's draw order, sampling weight, and Census internal point; writes [`stratified_city_sample.csv`](../../data/processed/census/stratified_city_sample.csv), the draw order of every eligible place ([`city_draw_order.csv`](../../data/processed/census/city_draw_order.csv), which the scripts that compare sample sizes read instead of drawing again), and a report.
 - [`prepare_llm_coding.py`](prepare_llm_coding.py): Writes the blinded input batches and manifest for a coding task (`--task places` or `--task domains`) that the workflows in [`workflows/`](workflows/) code.
 - [`check_coding_batch.py`](check_coding_batch.py): Checks one coded batch against its input and the task's schema (and, for places, that every copied span is in the response); the workflow agents run it on their own output.
 - [`merge_llm_coding.py`](merge_llm_coding.py): Checks and combines a task's coded batches into tables in [`data/processed/coding/`](../../data/processed/coding/), mapping every item back to its response and audit.
@@ -51,6 +53,24 @@ Build the city boundaries and state neighbors after downloading the Census bound
 uv run python code/cleaning/build_city_boundaries.py
 uv run python code/cleaning/build_state_neighbors.py
 ```
+
+The city sample for the full audit, and the numbers used to choose its size, are built in this order; the first script needs the Census population, boundary, and Guttmacher files above, and the cost estimate needs the pilot-scenarios audit tables:
+
+```bash
+uv run python code/data_collection/download_acs_place_income.py
+uv run python code/cleaning/build_place_covariates.py
+uv run python code/cleaning/sample_cities_stratified.py
+uv run python code/analysis/compute_stratified_sample_effects.py   # a few minutes
+uv run python code/analysis/compute_sample_coverage.py
+uv run python code/analysis/estimate_audit_costs.py
+uv run python code/analysis/summarize_sample_sizes.py
+uv run python code/generate_figures/plot_sample_coverage.py
+uv run python code/generate_figures/plot_audit_cost_estimates.py
+uv run python code/generate_figures/build_city_sample_explorer.py
+```
+
+The sample size (cities per state and size class) and the sizes it is compared with are set in one place, `HEADLINE_SIZE` and `COMPARED_SIZES` in [`code/toolkit/toolkit/city_sampling.py`](../toolkit/toolkit/city_sampling.py), with the seed and the number of repeated draws.
+The distance that counts as near a friendly state (`NEAR_MILES`) is in [`code/toolkit/toolkit/state_policy.py`](../toolkit/toolkit/state_policy.py), and the number of queries per city in [`code/toolkit/toolkit/audit_design.py`](../toolkit/toolkit/audit_design.py).
 
 The coding tasks run after the audit tables are built; see [`workflows/README.md`](workflows/README.md) for the workflow step:
 
