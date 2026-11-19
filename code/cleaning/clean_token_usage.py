@@ -11,7 +11,7 @@ Notes:
       "output_tokens_details.thinking_tokens"). OpenAI's separate
       `tool_usage` payload is included with the prefix "tool_usage.".
     - The unit of every token_type comes from an explicit map
-      (TOKEN_UNIT_MAP, built from every type in the 2026-10-04 pilot). An
+      (TOKEN_UNIT_MAP, built from every type in the pilots to date). An
       unknown token_type raises ValueError on purpose: when a provider adds
       a usage field, it must be classified here rather than guessed.
 
@@ -82,6 +82,9 @@ TOKEN_UNIT_MAP = {
     ("gemini", "total_thought_tokens"): "tokens",
     ("gemini", "total_tool_use_tokens"): "tokens",
     ("gemini", "raw_prompt_token"): "tokens",
+    # Added for the pilot-scenarios audit (2026-11-02). Google does not document
+    # how this relates to total_input_tokens, so it is recorded, not interpreted.
+    ("gemini", "initial_input_tokens"): "tokens",
 }
 
 
