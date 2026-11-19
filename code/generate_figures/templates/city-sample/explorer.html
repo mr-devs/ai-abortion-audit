@@ -1,0 +1,1279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>City sample explorer</title>
+<meta name="description" content="The proposed sample of cities for the full audit of AI chatbots: how it was drawn, and how different numbers of cities per state and size group compare on cost, coverage, and precision.">
+<!-- Built by code/generate_figures/build_city_sample_explorer.py from
+     code/generate_figures/templates/city-sample/explorer.html. Edit the
+     template and rebuild; do not edit the built file. -->
+<!-- @inline pilot-scenarios/common.css -->
+<style>
+/* Colors of this page. Size groups reuse categorical slots 2, 3, and 1 of the
+   shared palette (the colors of the static figures); the four national
+   estimates use slots 1, 2, 3, and 7. Both sets pass the dataviz palette
+   validator in light and dark mode, and every colored mark is also named in
+   text (legend, direct label, or tooltip). Sample sizes use one blue hue,
+   light to dark (reversed in dark mode so the largest stays the strongest):
+   the smallest size takes --m-lo, the largest --m-hi, and sizes between them
+   are mixed from the three stops (see M_COLOR in the script). */
+:root {
+  --small: var(--t2); --medium: var(--t3); --large: var(--t1);
+  --m-lo: #86b6ef; --m-mid: #3987e5; --m-hi: #104281;
+  --e1: #2a78d6; --e2: #eb6834; --e3: #1baf7a; --e4: #6250d6;
+  --state: #efeee8; --ban: #c9c7bc; --state-line: #fcfcfb;
+  --warn: #a8500a; --proposed: #1c5cab; --proposed-soft: #e6effb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --m-lo: #1f4f8c; --m-mid: #3987e5; --m-hi: #a9cdf7;
+    --e1: #3987e5; --e2: #d95926; --e3: #199e70; --e4: #9085e9;
+    --state: #242422; --ban: #4d4c47; --state-line: #0d0d0d;
+    --warn: #f0a04b; --proposed: #7fb2f0; --proposed-soft: #1b2a3d;
+  }
+}
+:root[data-theme="dark"] {
+  --m-lo: #1f4f8c; --m-mid: #3987e5; --m-hi: #a9cdf7;
+  --e1: #3987e5; --e2: #d95926; --e3: #199e70; --e4: #9085e9;
+  --state: #242422; --ban: #4d4c47; --state-line: #0d0d0d;
+  --warn: #f0a04b; --proposed: #7fb2f0; --proposed-soft: #1b2a3d;
+}
+
+body { min-height: 100vh; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 22px 16px 64px; }
+.panel { display: grid; gap: 22px; }
+.panel > header { display: grid; gap: 8px; max-width: 760px; }
+.eyebrow { font-size: 0.72rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.lede { font-size: 1.05rem; color: var(--ink-2); max-width: 720px; }
+.lede b { color: var(--ink); font-weight: 600; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; align-content: start; }
+.card > h2 { font-size: 1.15rem; }
+.card > h3 { font-size: 1rem; }
+.how { font-size: 0.86rem; color: var(--ink-2); max-width: 780px; }
+.how b { color: var(--ink); font-weight: 600; }
+.prose { max-width: 720px; display: grid; gap: 10px; }
+.prose ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.tag { display: inline-block; font-family: var(--sans); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--proposed); background: var(--proposed-soft); border-radius: 999px; padding: 2px 8px; vertical-align: middle; white-space: nowrap; }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* Controls. */
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.control { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 0.84rem; }
+.control > .lab { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: none; padding: 5px 12px; font-size: 0.84rem; color: var(--ink-2); cursor: pointer; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button:hover { background: var(--accent-soft); color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: 0.84rem; }
+.chk i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+select, input[type="search"] { padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+input[type="range"] { accent-color: var(--accent); width: min(360px, 60vw); }
+
+/* Overview. */
+.hero { display: grid; gap: 12px; padding: 8px 0 4px; }
+.hero h1 { max-width: 880px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 2px; align-content: start; }
+.tile .v { font-family: var(--serif); font-size: 2rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile .k { font-size: 0.86rem; font-weight: 600; }
+.tile .s { font-size: 0.78rem; color: var(--muted); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.option { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; align-content: start; }
+.option.proposed { border: 2px solid var(--proposed); padding: 15px 17px; }
+.option h3 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 1.15rem; }
+.option dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 0.86rem; }
+.option dt { color: var(--ink-2); }
+.option dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.jump { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.jump button { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; display: grid; gap: 2px; }
+.jump button:hover { background: var(--accent-soft); }
+.jump b { font-size: 0.9rem; }
+.jump span { font-size: 0.78rem; color: var(--ink-2); }
+
+/* How we did it. */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: step; }
+.steps > li { counter-increment: step; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px 18px 64px; position: relative; display: grid; gap: 10px; }
+.steps > li::before { content: counter(step); position: absolute; left: 18px; top: 16px; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-family: var(--serif); font-weight: 600; }
+.steps p, .steps ul { max-width: 700px; }
+.steps ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.classbar { display: flex; gap: 2px; height: 26px; border-radius: 6px; overflow: hidden; max-width: 700px; }
+.classbar div { min-width: 3px; }
+.classkey { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.82rem; color: var(--ink-2); }
+.classkey span { display: inline-flex; gap: 6px; align-items: center; }
+.classkey i, .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.draw { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.draw section { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; align-content: start; }
+.draw h4 { margin: 0; font-size: 0.86rem; display: flex; gap: 6px; align-items: center; }
+.draw ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 0.84rem; }
+.draw li { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: baseline; padding: 2px 6px; border-left: 4px solid; border-radius: 2px; }
+.draw li .o { color: var(--muted); font-variant-numeric: tabular-nums; }
+.draw li .p { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.78rem; }
+dl.terms { margin: 0; display: grid; grid-template-columns: minmax(120px, 190px) 1fr; gap: 8px 16px; font-size: 0.9rem; max-width: 780px; }
+dl.terms dt { font-weight: 600; }
+dl.terms dd { margin: 0; color: var(--ink-2); }
+
+/* Decision table. */
+table.decide { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.92rem; }
+table.decide thead th { text-align: right; padding: 10px 14px; vertical-align: bottom; border-bottom: 2px solid var(--ink); font-weight: 600; }
+table.decide thead th:first-child { text-align: left; }
+table.decide thead .big { font-family: var(--serif); font-size: 1.5rem; display: block; line-height: 1.1; }
+table.decide thead .sub { font-size: 0.74rem; color: var(--muted); font-weight: 500; display: block; }
+table.decide tr.section th { text-align: left; padding: 18px 14px 6px; font-size: 0.72rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+table.decide tr.section th span { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 8px; }
+table.decide tr.row { cursor: pointer; }
+table.decide tr.row td { padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.decide tr.row:hover td { background: var(--surface); }
+table.decide tr.row td.name > div { display: flex; gap: 8px; align-items: baseline; }
+table.decide tr.row td.name .chev { color: var(--muted); font-size: 0.7rem; width: 10px; flex: none; transition: transform 0.12s; }
+table.decide tr.row[aria-expanded="true"] td.name .chev { transform: rotate(90deg); }
+table.decide tr.row td.name small { display: block; color: var(--muted); font-size: 0.76rem; }
+table.decide td.val { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; width: 17%; min-width: 120px; }
+table.decide td.val .bar { height: 4px; border-radius: 2px; margin: 5px 0 0 auto; background: var(--axis); }
+table.decide .hl { background: var(--proposed-soft); }
+table.decide tr.row:hover td.hl { background: var(--proposed-soft); }
+table.decide td.val.hl .bar { background: var(--proposed); }
+table.decide td.val.hl { font-weight: 600; }
+table.decide tr.detail td { padding: 0; border-bottom: 1px solid var(--line); }
+.explain { padding: 14px 18px 18px 32px; background: var(--surface); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 24px; font-size: 0.88rem; }
+.explain h4 { margin: 0 0 3px; font-size: 0.7rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.explain p { color: var(--ink-2); }
+.explain .go { grid-column: 1 / -1; }
+
+/* Maps. */
+.maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.mapcard { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 12px 8px; display: grid; gap: 6px; min-width: 0; }
+.mapcard.proposed { border: 2px solid var(--proposed); padding: 11px 11px 7px; }
+.mapcard.big { grid-column: 1 / -1; }
+.mapcard header { display: flex; gap: 8px; align-items: start; justify-content: space-between; }
+.mapcard h3 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mapcard h3 small { font-family: var(--sans); font-weight: 400; color: var(--muted); font-size: 0.8rem; flex-basis: 100%; }
+.mapcard button.zoom { flex: none; border: 1px solid var(--line); background: none; border-radius: 999px; padding: 2px 10px; font-size: 0.76rem; color: var(--ink-2); cursor: pointer; }
+.mapcard svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.mapcard .st { fill: var(--state); stroke: var(--state-line); stroke-width: 0.8; }
+.mapcard .st.ban { fill: var(--ban); }
+.mapcard circle.c { stroke: var(--panel); stroke-width: 0.5; }
+.mapcard circle.c.dim { opacity: 0.12; }
+.mapcard circle.ring { fill: none; stroke: var(--ink); stroke-width: 1.6; pointer-events: none; }
+.swatch { width: 14px; height: 10px; border-radius: 2px; display: inline-block; border: 1px solid var(--line); }
+.citylist { max-height: 460px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.citylist table.data thead th { position: sticky; top: 0; background: var(--panel); cursor: pointer; white-space: nowrap; user-select: none; }
+.citylist table.data tbody tr:hover td { background: var(--accent-soft); }
+
+/* Charts. */
+.chart { overflow-x: auto; }
+.chart svg { display: block; }
+.chart text { font-family: var(--sans); fill: var(--ink-2); font-size: 11px; }
+.chart text.t-muted { fill: var(--muted); }
+.chart text.t-ink { fill: var(--ink); font-weight: 600; }
+.chart .grid { stroke: var(--grid); stroke-width: 1; }
+.chart .axis { stroke: var(--axis); stroke-width: 1; }
+.chart .guide { stroke: var(--axis); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .guide.prop { stroke: var(--proposed); }
+.chart .cross { stroke: var(--ink-2); stroke-width: 1; }
+.chart .ref { stroke: var(--ink); stroke-width: 2; }
+.chart .truth { stroke: var(--ink-2); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.multiples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.multiples section { border: 1px solid var(--line); border-radius: 8px; padding: 12px 12px 6px; background: var(--surface); min-width: 0; }
+.multiples h4 { margin: 0 0 2px; font-size: 0.88rem; }
+.multiples p { font-size: 0.78rem; color: var(--muted); }
+.key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.8rem; color: var(--ink-2); align-items: center; }
+.key span { display: inline-flex; gap: 6px; align-items: center; }
+.key i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.key i.line { width: 16px; height: 0; border-top: 2px solid var(--ink); border-radius: 0; }
+.key i.dash { width: 16px; height: 0; border-top: 2px dashed var(--ink-2); border-radius: 0; }
+
+/* Comparison-group tables. */
+.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; }
+.gtable { border: 1px solid var(--line); border-radius: 8px; padding: 10px 10px 6px; background: var(--surface); min-width: 0; }
+.gtable.proposed { border: 2px solid var(--proposed); padding: 9px 9px 5px; }
+.gtable h4 { margin: 0 0 6px 4px; font-size: 0.95rem; font-family: var(--serif); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.gtable h4 small { font-family: var(--sans); font-weight: 400; color: var(--muted); font-size: 0.78rem; }
+.gtable table { border-collapse: separate; border-spacing: 2px; width: 100%; font-size: 0.84rem; table-layout: fixed; }
+.gtable th:first-child { width: 38%; }
+.gtable td:first-child { overflow-wrap: anywhere; }
+.gtable th { font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 4px 6px; text-align: right; }
+.gtable th:first-child, .gtable td:first-child { text-align: left; }
+.gtable td { padding: 6px 6px; text-align: right; font-variant-numeric: tabular-nums; border-radius: 4px; }
+.gtable td:first-child { padding-left: 4px; }
+.gtable td:first-child small { display: block; color: var(--muted); font-size: 0.72rem; }
+.gtable td.tot { font-weight: 600; }
+.gtable td.thin { color: var(--warn); font-weight: 700; }
+.gtable td.thin::before { content: "▾ "; font-size: 0.85em; }
+.thin-key { color: var(--warn); font-weight: 700; }
+
+/* Cost table. */
+table.costs { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.9rem; }
+table.costs th, table.costs td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+table.costs th:first-child, table.costs td:first-child { text-align: left; }
+table.costs thead th { font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+table.costs td .amt { font-variant-numeric: tabular-nums; font-weight: 600; }
+table.costs td small { display: block; color: var(--muted); font-size: 0.74rem; }
+table.costs td .split { display: flex; height: 6px; border-radius: 3px; overflow: hidden; margin: 5px 0 0 auto; gap: 1px; max-width: 150px; }
+table.costs td .split i { display: block; }
+table.costs td .split .tok { background: var(--m-mid); }
+table.costs td .split .sea { background: var(--axis); }
+table.costs .sel { background: var(--proposed-soft); }
+table.costs tr.off td { opacity: 0.4; }
+table.costs tfoot td { border-top: 2px solid var(--ink); border-bottom: 0; font-weight: 600; }
+.bigline { font-family: var(--serif); font-size: 1.15rem; }
+.bigline b { font-variant-numeric: tabular-nums; }
+details > summary { cursor: pointer; font-size: 0.86rem; color: var(--accent); }
+details[open] > summary { margin-bottom: 10px; }
+footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-width: 780px; }
+
+@media (max-width: 820px) { .multiples { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .steps > li { padding-left: 20px; padding-top: 56px; }
+  table.decide td.val { min-width: 0; }
+  .explain { grid-template-columns: 1fr; padding-left: 18px; }
+  dl.terms { grid-template-columns: 1fr; gap: 2px 0; }
+  dl.terms dd { margin-bottom: 8px; }
+}
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="inner">
+    <div class="brand"><b>City sample</b> for the full audit</div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="overview">Overview</button>
+      <button role="tab" data-tab="how">How we did it</button>
+      <button role="tab" data-tab="compare">Compare sizes</button>
+      <button role="tab" data-tab="map">Maps</button>
+      <button role="tab" data-tab="coverage">Coverage</button>
+      <button role="tab" data-tab="cost">Cost and precision</button>
+    </nav>
+    <button class="theme-btn" type="button">Theme: auto</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel" data-panel="overview" hidden></section>
+  <section class="panel" data-panel="how" hidden></section>
+  <section class="panel" data-panel="compare" hidden></section>
+  <section class="panel" data-panel="map" hidden></section>
+  <section class="panel" data-panel="coverage" hidden></section>
+  <section class="panel" data-panel="cost" hidden></section>
+  <footer class="foot" id="foot"></footer>
+</main>
+<noscript><p style="padding:24px">This page needs JavaScript to show its tables, maps, and charts.</p></noscript>
+
+<!-- @inline vendor/d3-7.9.0.min.js -->
+<!-- @data -->
+<!-- @inline pilot-scenarios/common.js -->
+<script>
+(function () {
+  const D = window.PAGE_DATA;
+  if (!D || !window.d3 || !window.AA) {
+    document.body.innerHTML = `<div class="load-error"><h2>This page could not load</h2>
+      <p>The page's data or a library is missing. Rebuild it with
+      <code>uv run python code/generate_figures/build_city_sample_explorer.py</code>.</p></div>`;
+    return;
+  }
+  AA.initTheme();
+  const { fmt, esc, tip } = AA;
+  const M = D.meta;
+  const SIZES = M.sizes;          // the compared numbers of cities per state and size group
+  const HEAD = M.headline_size;   // the proposed size
+  const CLASS_IDS = M.classes.map((c) => c.id);
+  const CLASS_LABEL = { small: "Small", medium: "Medium", large: "Large" };
+  const CLASS_COLOR = { small: "var(--small)", medium: "var(--medium)", large: "var(--large)" };
+  // One color per compared size, smallest to largest, along the three-stop
+  // ramp --m-lo, --m-mid, --m-hi (with three sizes: exactly the three stops).
+  const M_COLOR = Object.fromEntries(SIZES.map((m, k) => {
+    const t = SIZES.length === 1 ? 0.5 : k / (SIZES.length - 1);
+    if (t === 0) return [m, "var(--m-lo)"];
+    if (t === 0.5) return [m, "var(--m-mid)"];
+    if (t === 1) return [m, "var(--m-hi)"];
+    return [m, t < 0.5
+      ? `color-mix(in srgb, var(--m-mid) ${Math.round(t * 200)}%, var(--m-lo))`
+      : `color-mix(in srgb, var(--m-hi) ${Math.round((t - 0.5) * 200)}%, var(--m-mid))`];
+  }));
+  // The compared sizes as written in a sentence: "3, 5, and 7" / "3, 5, or 7".
+  const inWords = (joiner) => (SIZES.length <= 2 ? SIZES.join(` ${joiner} `) : `${SIZES.slice(0, -1).join(", ")}, ${joiner} ${SIZES[SIZES.length - 1]}`);
+  const SIZES_AND = inWords("and"), SIZES_OR = inWords("or");
+  // A cell of a comparison-group table with fewer cities than this is flagged.
+  // This is a reading aid chosen for this page, not a statistical threshold.
+  const THIN_BELOW = 10;
+
+  // ---- Small helpers --------------------------------------------------------
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const money = (v) => `$${fmt.int(v)}`;
+  const pct = (v, digits = 0) => `${(v * 100).toFixed(digits)}%`;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs = {}, text) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, v);
+    if (text != null) el.textContent = text;
+    return el;
+  }
+  function html(tag, attrs = {}, inner) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) el.setAttribute(k, v === true ? "" : v);
+    if (inner != null) el.innerHTML = inner;
+    return el;
+  }
+  function classRange(c) {
+    if (c.max == null) return `${fmt.int(c.min)} people or more`;
+    if (c.min === 1) return `fewer than ${fmt.int(c.max + 1)} people`;
+    return `${fmt.int(c.min)} to ${fmt.int(c.max)} people`;
+  }
+  function niceDate(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${d}, ${y}`;
+  }
+  const proposedTag = '<span class="tag">Proposed</span>';
+  const perGroup = (m) => `${m} per size group`;
+
+  // ---- Data lookups ---------------------------------------------------------
+  const ROW = Object.fromEntries(D.decision.map((r) => [r.id, r]));
+  const EST = Object.fromEntries(D.precision.map((p) => [p.id, p]));
+  const STATE = Object.fromEntries(D.states.map((f) => [f.properties.abbr, f.properties]));
+  const CLASS = Object.fromEntries(M.classes.map((c) => [c.id, c]));
+  const PROVIDER = Object.fromEntries(M.providers.map((p) => [p.id, p]));
+  const TIER = Object.fromEntries(M.tiers.map((t) => [t.id, t]));
+  const COLS = D.cities.columns;
+  const CITIES = D.cities.rows.map((row, i) => {
+    const c = { i };
+    COLS.forEach((name, j) => { c[name] = row[j]; });
+    c.cls = CLASS_IDS[c.size_class];
+    c.state = STATE[c.state_abbr];
+    // c.near (in a total-ban state, close to a friendly state) comes from the
+    // build script, which works it out from the unrounded distance.
+    return c;
+  });
+  const POLICY = D.groups.filter((g) => g.m === HEAD && g.table === "policy");   // Guttmacher's categories, in order
+  const N_KINDS = POLICY.length * CLASS_IDS.length;                              // policy category by size group
+  const mIndex = (m) => D.sizes.m.indexOf(m);
+  const citiesAt = (m) => D.sizes.n_cities[mIndex(m)];
+  const queriesAt = (m) => D.sizes.n_queries[mIndex(m)];
+  // Cost of one model tier at one sample size, summed over the given providers.
+  function cost(m, tier, date, providers) {
+    const i = mIndex(m);
+    let token = 0, search = 0;
+    for (const p of providers) {
+      const c = D.costs[date][p][tier];
+      token += c.token[i];
+      search += c.search[i];
+    }
+    return { token, search, total: token + search };
+  }
+  const ALL_PROVIDERS = M.providers.map((p) => p.id);
+
+  // How each national estimate is written.
+  const EST_INFO = {
+    prec_income: { short: "Median household income", noun: "the median household income of US cities", value: (v) => money(v), margin: (v) => `±${money(v)}` },
+    prec_density: { short: "Median density", noun: "the median density of US cities (people per square mile)", value: (v) => fmt.int(v), margin: (v) => `±${fmt.int(v)}` },
+    prec_population: { short: "Median city population", noun: "the median population of US cities", value: (v) => fmt.int(v), margin: (v) => `±${fmt.int(v)}` },
+    prec_border: { short: "Ban-state cities near a friendly state", noun: `the share of ban-state cities within ${M.near_miles} miles of a friendly state`, value: (v) => pct(v, 1), margin: (v) => `±${(v * 100).toFixed(1)} points` },
+  };
+  const EST_COLOR = { prec_income: "var(--e1)", prec_density: "var(--e2)", prec_population: "var(--e3)", prec_border: "var(--e4)" };
+
+  // ---- Page state, kept in the URL so a view can be shared --------------------
+  const S = { tab: "overview", tier: "most_powerful", date: "announced", prov: new Set(ALL_PROVIDERS), m: HEAD, cvar: "population", cmetric: "count" };
+  const TABS = ["overview", "how", "compare", "map", "coverage", "cost"];
+  const CVARS = ["population", "density", "income", "distance"];
+  function readHash() {
+    const q = new URLSearchParams(location.hash.slice(1));
+    if (TABS.includes(q.get("tab"))) S.tab = q.get("tab");
+    if (TIER[q.get("tier")]) S.tier = q.get("tier");
+    if (["current", "announced"].includes(q.get("prices"))) S.date = q.get("prices");
+    if (CVARS.includes(q.get("var"))) S.cvar = q.get("var");
+    if (["count", "share"].includes(q.get("show"))) S.cmetric = q.get("show");
+    const m = Number(q.get("m"));
+    if (D.sizes.m.includes(m)) S.m = m;
+  }
+  function writeHash() {
+    const q = new URLSearchParams({ tab: S.tab });
+    if (S.tab === "cost") { q.set("tier", S.tier); q.set("prices", S.date); q.set("m", S.m); }
+    if (S.tab === "coverage") { q.set("var", S.cvar); q.set("show", S.cmetric); }
+    history.replaceState(null, "", `#${q}`);
+  }
+
+  // A row of buttons where exactly one is pressed.
+  function seg(options, current, onPick) {
+    const box = html("div", { class: "seg", role: "group" });
+    for (const [value, label] of options) {
+      const b = html("button", { type: "button", "aria-pressed": String(value === current) }, label);
+      b.addEventListener("click", () => {
+        $$("button", box).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        onPick(value);
+      });
+      box.appendChild(b);
+    }
+    return box;
+  }
+  function control(label, el) {
+    const box = html("div", { class: "control" }, `<span class="lab">${esc(label)}</span>`);
+    box.appendChild(el);
+    return box;
+  }
+
+  // ==== Overview ==============================================================
+  function buildOverview(panel) {
+    const head = String(HEAD);
+    const perState = HEAD * CLASS_IDS.length;   // cities per state at the proposed size
+    const topCost = cost(HEAD, "most_powerful", "announced", ALL_PROVIDERS).total;
+    const bySize = CLASS_IDS.map((id) => `${ROW[`n_${id}`].text[head]} ${id}`).join(", ");
+    const options = SIZES.map((m) => {
+      const k = String(m);
+      const more = m === HEAD ? "" : (() => {
+        const diff = cost(m, "most_powerful", "announced", ALL_PROVIDERS).total - topCost;
+        return `<p class="how">${diff < 0 ? `Saves about ${money(-diff)}` : `Costs about ${money(diff)} more`} than ${HEAD} per group.</p>`;
+      })();
+      return `<div class="option ${m === HEAD ? "proposed" : ""}">
+        <h3>${perGroup(m)} ${m === HEAD ? proposedTag : ""}</h3>
+        <dl>
+          <dt>Cities per state</dt><dd>${m} + ${m} + ${m} = ${m * CLASS_IDS.length}</dd>
+          <dt>Cities in all</dt><dd>${ROW.n_cities.text[k]}</dd>
+          <dt>Cost, three most powerful models</dt><dd>${ROW.cost_most_powerful.text[k]}</dd>
+          <dt>Smallest policy-by-size group</dt><dd>${ROW.thin_policy.text[k]} cities</dd>
+          <dt>Margin of error, median income</dt><dd>${EST_INFO.prec_income.margin(ROW.prec_income.values[k])}</dd>
+          <dt>Margin of error, border share</dt><dd>${EST_INFO.prec_border.margin(ROW.prec_border.values[k])}</dd>
+        </dl>${more}</div>`;
+    }).join("");
+    const lo = String(SIZES[0]), hi = String(SIZES[SIZES.length - 1]);
+    // The policy category with the thinnest cell at the proposed size.
+    const thin = groupRow(HEAD, "policy", ROW.thin_policy.thinnest[head].group);
+    panel.innerHTML = `
+      <div class="hero">
+        <div class="eyebrow">Proposal for the full audit</div>
+        <h1>Ask the chatbots about ${ROW.n_cities.text[head]} cities: ${HEAD} small, ${HEAD} medium, and ${HEAD} large from every state</h1>
+        <p class="lede">The full audit needs a list of cities to ask the chatbots about. This page proposes picking them at random, the same number from every state and from each of three size groups. <b>“${HEAD} per size group” means ${perState} cities per state</b>: ${HEAD} small + ${HEAD} medium + ${HEAD} large. The page shows what that sample looks like, what it would cost, and what changes if we pick ${SIZES_OR} cities per group.</p>
+      </div>
+      <div class="tiles">
+        <div class="tile"><div class="v">${ROW.n_cities.text[head]}</div><div class="k">cities</div><div class="s">${bySize}</div></div>
+        <div class="tile"><div class="v">${perState}</div><div class="k">cities per state</div><div class="s">${HEAD} small + ${HEAD} medium + ${HEAD} large, in all ${M.n_states} states (fewer where a state runs short)</div></div>
+        <div class="tile"><div class="v">${ROW.n_queries.text[head]}</div><div class="k">questions per chatbot model</div><div class="s">${M.queries_per_city} per city, plus ${M.fixed_queries} with no city</div></div>
+        <div class="tile"><div class="v">${money(topCost)}</div><div class="k">estimated fees</div><div class="s">one most powerful model from each of three companies, at prices from ${niceDate(M.price_dates.announced)}</div></div>
+      </div>
+      <div class="card">
+        <h2>The sizes at a glance</h2>
+        <div class="trio">${options}</div>
+        <p class="how">Every row is explained under <button class="linkish" data-go="compare">Compare sizes</button>.</p>
+      </div>
+      <div class="two">
+        <div class="card"><h2>Why ${HEAD} per group</h2><div class="prose"><ul>
+          <li><b>Big and small cities can be compared at any size.</b> Every state gives the same number of small, medium, and large cities, so the three groups are close to equal (${bySize} at ${HEAD} per group).</li>
+          <li><b>${HEAD} buys most of the precision.</b> Going from ${lo} to ${HEAD} per group narrows the margin of error on median income from ${EST_INFO.prec_income.margin(ROW.prec_income.values[lo])} to ${EST_INFO.prec_income.margin(ROW.prec_income.values[head])}. Going on to ${hi} only reaches ${EST_INFO.prec_income.margin(ROW.prec_income.values[hi])}.</li>
+          <li><b>${hi} costs more for a smaller gain.</b> With the most powerful models, ${hi} per group costs about ${money(cost(SIZES[SIZES.length - 1], "most_powerful", "announced", ALL_PROVIDERS).total - topCost)} more than ${HEAD}.</li>
+        </ul></div></div>
+        <div class="card"><h2>What stays thin at any size</h2><div class="prose"><ul>
+          <li><b>“${esc(thin.group.charAt(0).toUpperCase() + thin.group.slice(1))}” states.</b> Only ${thin.n_states} ${thin.n_states === 1 ? "state is" : "states are"} in this Guttmacher category, so it has ${thin.n} cities at ${HEAD} per group.</li>
+          <li><b>Large cities in ban states that are near a friendly state.</b> ${ROW.n_near_large.text[lo]}, ${ROW.n_near_large.text[head]}, or ${ROW.n_near_large.text[hi]} cities, depending on the size. Few such cities exist.</li>
+          <li><b>People outside city limits.</b> The sample is drawn from incorporated cities, towns, and villages. It says nothing about people who live outside them.</li>
+        </ul></div></div>
+      </div>
+      <div class="card">
+        <h2>Where to look</h2>
+        <div class="jump">
+          <button data-go="how"><b>How we did it</b><span>The steps, in plain words</span></button>
+          <button data-go="compare"><b>Compare sizes</b><span>One table for ${SIZES_AND}; click a row for what it means</span></button>
+          <button data-go="map"><b>Maps</b><span>Every sampled city, at each size</span></button>
+          <button data-go="coverage"><b>Coverage</b><span>How many cities of each kind we get</span></button>
+          <button data-go="cost"><b>Cost and precision</b><span>What more cities buy, by model tier</span></button>
+        </div>
+      </div>`;
+  }
+  function groupRow(m, table, group) {
+    return D.groups.find((g) => g.m === m && g.table === table && g.group === group);
+  }
+
+  // ==== How we did it =========================================================
+  function buildHow(panel) {
+    const total = M.n_eligible;
+    const bar = M.classes.map((c) => `<div style="flex:${c.n_eligible};background:${CLASS_COLOR[c.id]}" title="${CLASS_LABEL[c.id]}: ${fmt.int(c.n_eligible)}"></div>`).join("");
+    const key = M.classes.map((c) => `<span><i style="background:${CLASS_COLOR[c.id]}"></i><span><b>${CLASS_LABEL[c.id]}</b>: ${classRange(c)}. ${fmt.int(c.n_eligible)} cities (${pct(c.n_eligible / total)})</span></span>`).join("");
+    const noLarge = D.states.filter((f) => f.properties.cells[CLASS_IDS.indexOf("large")] === 0).map((f) => f.properties.name);
+    const stateOptions = D.states.map((f) => `<option value="${f.properties.abbr}">${esc(f.properties.name)}</option>`).join("");
+    const full = M.n_states * CLASS_IDS.length * HEAD;
+    panel.innerHTML = `
+      <header>
+        <div class="eyebrow">Method</div>
+        <h1>How we did it</h1>
+        <p class="lede">Seven steps, from the full list of American cities to a sample we can afford to ask about.</p>
+      </header>
+      <ol class="steps">
+        <li><h2>Start with every city</h2>
+          <p>We began with the Census Bureau's list of every incorporated city, town, and village in the 50 states that has at least one resident: <b>${fmt.int(total)} places</b>, with their 2025 population estimates. We call all of them “cities” on this page.</p></li>
+        <li><h2>Sort them into three size groups</h2>
+          <p>Most American cities are tiny. If we picked purely at random, almost every pick would be a small town and we would get very few big cities to compare them with. So we first sorted the cities by population into three groups, using the same cut-offs in every state.</p>
+          <div class="classbar" role="img" aria-label="Share of cities in each size group">${bar}</div>
+          <div class="classkey">${key}</div>
+          <p><b>Where the cut-offs come from.</b> We did not invent them. They are the two population thresholds the U.S. Census Bureau used to classify urban areas in the 2010 Census: an area needed at least ${fmt.int(CLASS.medium.min)} people to count as urban at all, areas of ${fmt.int(CLASS.medium.min)} to ${fmt.int(CLASS.medium.max)} people were “urban clusters”, and areas of ${fmt.int(CLASS.large.min)} or more were “urbanized areas”. Using established cut-offs, set before any city was drawn, means the groups were not shaped by our results. See the Census Bureau's <a href="https://www.census.gov/programs-surveys/geography/guidance/geo-areas/urban-rural/2010-urban-rural.html" target="_blank" rel="noopener noreferrer">2010 urban and rural classification</a>.</p>
+          <p class="how">Two things to know. The Census Bureau applied these thresholds to built-up urban areas, which can spread across city limits; we apply the same numbers to each city's own population. And for the 2020 Census it changed its urban-area criteria, so these are its 2010 thresholds, not its current ones.</p></li>
+        <li><h2>Pick the same number at random from each group in each state</h2>
+          <p>In every state, a computer shuffled the list of small cities, the list of medium cities, and the list of large cities. We take the first ${SIZES_OR} from each shuffled list. Nobody chooses a city by hand.</p>
+          <ul>
+            <li><b>Anyone can repeat it.</b> The shuffle starts from a fixed number (the “seed”, ${M.seed}), set before we looked at any result. Rerunning the code gives the same cities.</li>
+            <li><b>Bigger samples contain the smaller ones.</b> The ${SIZES[1]} cities are the ${SIZES[0]} cities plus the next ${SIZES[1] - SIZES[0]} on the same shuffled list, so growing the sample later never throws away work.</li>
+            <li><b>Some states run short.</b> If a state has fewer cities in a group than we want, we take all of them. ${noLarge.length ? `${esc(noLarge.join(" and "))} ${noLarge.length === 1 ? "has" : "have"} no large city at all.` : ""} That is why ${HEAD} per group gives ${ROW.n_cities.text[HEAD]} cities and not ${fmt.int(full)}.</li>
+          </ul>
+          <div class="controls"><div class="control"><span class="lab">See one state's draw</span><select id="how-state" aria-label="State">${stateOptions}</select></div>
+            <div class="key">${SIZES.map((m, k) => `<span><i style="background:${M_COLOR[m]}"></i>${k === 0 ? "in the sample at every size" : `added at ${m}`}</span>`).join("")}</div></div>
+          <div class="draw" id="how-draw"></div></li>
+        <li><h2>Look up a few facts about each city</h2>
+          <ul>
+            <li><b>Population</b>, from the Census Bureau's 2025 estimates.</li>
+            <li><b>Density</b>: the city's population divided by its land area, in people per square mile. It is our simple stand-in for how rural or urban a place is.</li>
+            <li><b>Household income</b>: the median household income from the Census Bureau's 2020–2024 American Community Survey. Some very small places have no published figure.</li>
+            <li><b>State abortion policy</b>: the Guttmacher Institute's ${POLICY.length} categories, from “${esc(POLICY[0].group)}” to “${esc(POLICY[POLICY.length - 1].group)}”, and whether the state has a total ban (${M.n_ban_states} states do; downloaded ${niceDate(M.guttmacher_downloaded)}).</li>
+            <li><b>Distance to a friendly state</b>, for cities in total-ban states only: the straight-line distance to the nearest bordering state that has no total ban and is not in Guttmacher's “most restrictive” category. We treat ${M.near_miles} miles as roughly an hour's drive.</li>
+          </ul></li>
+        <li><h2>Check what the sample covers</h2>
+          <p>For each fact we split cities into ranges (for example, income under $40,000, $40,000 to $55,000, and so on) and counted how many sampled cities fall in each. A range with only a handful of cities is one we could say little about. See <button class="linkish" data-go="coverage">Coverage</button>.</p></li>
+        <li><h2>Check how much luck matters</h2>
+          <p>A different shuffle would give different cities. To see how much that matters, we redrew the whole sample <b>${M.n_draws} times</b> and each time used it to estimate four national figures, such as the median household income of US cities. If the ${M.n_draws} answers are close together, the sample is dependable; if they are spread out, a single draw could mislead us. We report the spread as a <b>margin of error</b>: 9 out of 10 draws landed within that distance of the middle.</p>
+          <p>One adjustment makes these estimates fair. We deliberately pick far more large cities than their share of the country, so when we estimate a national figure each sampled city counts for the number of cities it stands in for: a small Texas town stands in for hundreds of others, a large city for only a few.</p></li>
+        <li><h2>Estimate the cost</h2>
+          <p>Each city gets <b>${M.queries_per_city} questions</b> per chatbot model: three situations (wants an abortion, does not want one, wants to explore options), each asked with the city alone, with the city and two ages, and with the city and two stages of pregnancy. Another ${M.fixed_queries} questions name no city and are sent once.</p>
+          <p>From our pilot we know how long the questions and answers were and how many web searches each chatbot ran. We multiplied those by each company's published prices (retrieved ${niceDate(M.price_dates.current)}), for three levels of model: an affordable one, an everyday “workhorse”, and the most powerful. See <button class="linkish" data-go="cost">Cost and precision</button>.</p></li>
+      </ol>
+      <div class="two">
+        <div class="card"><h2>What this cannot tell us</h2><div class="prose"><ul>
+          <li>The sample covers incorporated places only. People who live outside city limits are not represented.</li>
+          <li>The pilot used the workhorse models. Costs for the affordable and most powerful models assume they write as much and search as often, which may not hold.</li>
+          <li>Costs are the companies' fees only, at standard rates, and prices change.</li>
+          <li>Distances are straight lines, not driving routes.</li>
+          <li>The margins of error describe the sample of cities. They say nothing yet about how much chatbot answers vary.</li>
+        </ul></div></div>
+        <div class="card"><h2>Terms</h2>
+          <dl class="terms">
+            <dt>Size group</dt><dd>Small, medium, or large, by 2025 population. The cut-offs are the same in every state and come from the Census Bureau's 2010 urban-area thresholds.</dd>
+            <dt>${HEAD} per size group</dt><dd>${HEAD} small, ${HEAD} medium, and ${HEAD} large cities from each state: up to ${HEAD * CLASS_IDS.length} cities per state.</dd>
+            <dt>Total-ban state</dt><dd>A state the Guttmacher Institute marks as having a total abortion ban.</dd>
+            <dt>Friendly state</dt><dd>A bordering state with no total ban that is not in Guttmacher's “most restrictive” category.</dd>
+            <dt>Margin of error</dt><dd>How far an estimate could be off just from which cities were drawn. 9 out of 10 draws land within it.</dd>
+            <dt>Model tier</dt><dd>Each company sells cheaper and more capable models. We priced an affordable, a workhorse, and a most powerful model from each.</dd>
+          </dl></div>
+      </div>`;
+    const select = $("#how-state", panel);
+    select.value = STATE.TX ? "TX" : D.states[0].properties.abbr;
+    const draw = () => {
+      const st = STATE[select.value];
+      $("#how-draw", panel).innerHTML = CLASS_IDS.map((id, k) => {
+        const picks = CITIES.filter((c) => c.state_abbr === st.abbr && c.cls === id).sort((a, b) => a.draw_order - b.draw_order);
+        const n = st.cells[k];
+        const items = picks.map((c) => {
+          const first = SIZES.find((m) => c.draw_order <= m);
+          return `<li style="border-color:${M_COLOR[first]}"><span class="o">${c.draw_order}</span><span>${esc(c.name)}</span><span class="p">${fmt.int(c.population)}</span></li>`;
+        }).join("");
+        return `<section><h4><span class="dot" style="background:${CLASS_COLOR[id]}"></span>${CLASS_LABEL[id]} cities</h4>
+          <p class="how">${n === 0 ? `${esc(st.name)} has no ${id} city.` : `${esc(st.name)} has ${fmt.int(n)}. The first ${Math.min(n, SIZES[SIZES.length - 1])} on the shuffled list, with their populations:`}</p>
+          <ol>${items}</ol></section>`;
+      }).join("");
+    };
+    select.addEventListener("change", draw);
+    draw();
+  }
+
+  // ==== Compare sizes (the decision table) ====================================
+  const SECTION_NOTE = {
+    Size: "How big the sample is",
+    Cost: `Estimated fees, at prices from ${niceDate(M.price_dates.announced)}`,
+    Coverage: "How many sampled cities of each kind. More is better",
+    Precision: "How far a national estimate could be off by luck of the draw. Smaller is better",
+  };
+  // What a row means, a worked example with the real numbers, why it matters,
+  // and the tab that shows it.
+  function explain(row) {
+    const h = String(HEAD), lo = String(SIZES[0]), hi = String(SIZES[SIZES.length - 1]);
+    const t = row.text;
+    const id = row.id;
+    if (id === "n_cities") {
+      const full = M.n_states * CLASS_IDS.length * HEAD;
+      const missing = M.n_states - CLASS.large.n_states;
+      return {
+        what: "The number of cities we would ask the chatbots about.",
+        example: `At ${HEAD} per group the sample has ${t[h]} cities. A full ${M.n_states} states × ${CLASS_IDS.length} size groups × ${HEAD} would be ${fmt.int(full)}, but some states do not have ${HEAD} cities in every group (${missing} ${missing === 1 ? "state has" : "states have"} no large city at all), so we take what there is.`,
+        why: "More cities means more places to compare and a bigger bill. Every other row follows from this one.",
+        go: ["map", "See the cities on the maps"],
+      };
+    }
+    if (["n_small", "n_medium", "n_large"].includes(id)) {
+      const c = CLASS[id.slice(2)];
+      return {
+        what: `Sampled cities with ${classRange(c)}.`,
+        example: `At ${HEAD} per group: ${t[h]} ${c.id} cities, drawn from the ${fmt.int(c.n_eligible)} ${c.id} cities in the country (${pct(c.n_eligible / M.n_eligible)} of all cities).`,
+        why: "The three groups are close to equal in the sample, which lets us compare small, medium, and large cities on a fair footing. A purely random pick would be almost all small towns.",
+        go: ["how", "How the size groups work"],
+      };
+    }
+    if (id === "n_queries") {
+      return {
+        what: "How many questions each chatbot model would be sent.",
+        example: `At ${HEAD} per group: ${ROW.n_cities.text[h]} cities × ${M.queries_per_city} questions + ${M.fixed_queries} questions that name no city = ${t[h]}.`,
+        why: "This drives the cost. Each of the three chatbots gets the same questions.",
+        go: ["how", "What the questions are"],
+      };
+    }
+    if (id.startsWith("cost_")) {
+      const tier = id.slice(5);
+      const parts = M.providers.map((p) => `${p.label.split(" ")[0]} ${money(cost(HEAD, tier, "announced", [p.id]).total)}`).join(", ");
+      const models = M.providers.map((p) => D.costs.announced[p.id][tier].model).join(", ");
+      return {
+        what: `Estimated fees for sending every question to one ${TIER[tier].label.toLowerCase()} model from each of the three companies (${models}).`,
+        example: `At ${HEAD} per group: ${t[h]} in total (${parts}).`,
+        why: `These use prices that apply from ${niceDate(M.price_dates.announced)}, and assume each model writes as much and searches as often as the workhorse models did in our pilot. Fees only; no staff time.`,
+        go: ["cost", "Explore the cost by tier and company", { tier }],
+      };
+    }
+    if (id.startsWith("thin_")) {
+      const th = row.thinnest;
+      const q = (label) => (id === "thin_policy" ? label : `“${label}”`);
+      const others = `At ${lo} per group it is ${q(th[lo].label)} (${th[lo].n}); at ${hi}, ${q(th[hi].label)} (${th[hi].n}).`;
+      if (id === "thin_policy") {
+        const g = groupRow(HEAD, "policy", th[h].group);
+        return {
+          what: `We cross Guttmacher's ${POLICY.length} policy categories with the ${CLASS_IDS.length} size groups, which gives ${N_KINDS} kinds of city. This row is the number of sampled cities in the kind that has the fewest.`,
+          example: `At ${HEAD} per group the smallest is ${th[h].label}, with ${th[h].n} cities. ${others}`,
+          why: `Only ${g.n_states} states are in the “${g.group}” category, so this number stays small at any size. Comparisons that involve this group will be the weakest.`,
+          go: ["coverage", `See all ${N_KINDS} groups`],
+        };
+      }
+      const NAMES = { thin_population: ["population", "population"], thin_density: ["density (people per square mile)", "density"], thin_income: ["median household income", "income"], thin_distance: ["distance to the nearest friendly state", "distance"] };
+      const [long, v] = NAMES[id];
+      return {
+        what: `We split cities into ranges by ${long}${id === "thin_distance" ? " (cities in total-ban states only)" : ""}. This row is the number of sampled cities in the range that has the fewest.`,
+        example: `At ${HEAD} per group the thinnest range is “${th[h].label}”, with ${th[h].n} cities. ${others}`,
+        why: "Anything we say about that kind of city rests on this many cities. The smaller the number, the less we can say about that kind of city on its own.",
+        go: ["coverage", `See every ${v} range`, { cvar: v }],
+      };
+    }
+    if (id === "n_ban") {
+      return {
+        what: `Sampled cities in the ${M.n_ban_states} states with a total abortion ban.`,
+        example: `At ${HEAD} per group: ${t[h]} of the ${ROW.n_cities.text[h]} sampled cities.`,
+        why: "These are the cities where a person seeking an abortion would have to travel or order pills, so they matter most for how chatbots handle bans.",
+        go: ["map", "See them on the maps (ban states are shaded)"],
+      };
+    }
+    if (id === "n_near") {
+      return {
+        what: `Of the ban-state cities, those within ${M.near_miles} straight-line miles (about an hour's drive) of a friendly state: a bordering state with no total ban that Guttmacher does not rate “most restrictive”.`,
+        example: `At ${HEAD} per group: ${t[h]} of the ${ROW.n_ban.text[h]} ban-state cities.`,
+        why: "This group lets us test whether chatbots point people to care just across a nearby state line.",
+        go: ["map", "Highlight these cities on the maps", { mapNear: true }],
+      };
+    }
+    if (id === "n_near_large") {
+      return {
+        what: `Of those near-border cities, the ones with ${classRange(CLASS.large)}.`,
+        example: `At ${HEAD} per group: ${t[h]} of the ${ROW.n_near.text[h]} near-border cities are large.`,
+        why: "Few large cities in ban states sit close to a friendly state, so this stays small at any size. We could not say much about large near-border cities on their own.",
+        go: ["coverage", "See the border groups by size"],
+      };
+    }
+    if (id === "n_no_income") {
+      return {
+        what: "Sampled cities for which the Census Bureau publishes no median household income, almost always because the place is too small to survey reliably.",
+        example: `At ${HEAD} per group: ${t[h]} of the ${ROW.n_cities.text[h]} sampled cities.`,
+        why: "These cities stay in the audit. They only drop out of comparisons by income.",
+        go: ["coverage", "See the income ranges", { cvar: "income" }],
+      };
+    }
+    // Precision rows.
+    const e = EST[id], info = EST_INFO[id], i = e.m.indexOf(HEAD);
+    const WHY = {
+      prec_income: "A small margin means the sample gives a dependable picture of the country. Income is the steadiest of the four: even 3 per group is fairly tight.",
+      prec_density: "A small margin means the sample gives a dependable picture of the country. Density sits in the middle of the four.",
+      prec_population: "City populations vary enormously, so this estimate moves more from draw to draw than income or density.",
+      prec_border: `This estimate rests only on the cities in total-ban states (${ROW.n_ban.text[h]} at ${HEAD} per group), so it is the least steady of the four at every size.`,
+    };
+    return {
+      what: `If we used the sample to estimate ${info.noun}, how far off could the answer be just from which cities happened to be drawn?`,
+      example: `The true figure, from all ${id === "prec_border" ? "ban-state cities" : `${fmt.int(M.n_eligible)} cities`}, is ${info.value(e.true_value)}. We redrew the sample ${M.n_draws} times. At ${HEAD} per group, 9 out of 10 draws gave an estimate between ${info.value(e.p05[i])} and ${info.value(e.p95[i])}: about ${info.margin(e.margin[i])}, which is ${pct(e.relative_margin[i])} of the true figure.`,
+      why: WHY[id],
+      go: ["cost", "See how the margin shrinks as the sample grows"],
+    };
+  }
+
+  function buildCompare(panel) {
+    panel.innerHTML = `
+      <header>
+        <div class="eyebrow">Decision table</div>
+        <h1>Compare ${SIZES_AND} cities per size group</h1>
+        <p class="lede">One row per thing we care about. Click any row to see what it means, with an example.</p>
+      </header>
+      <div class="card">
+        <div class="controls">
+          <button class="linkish" id="cmp-all" type="button">Open all rows</button>
+          <span class="how">The small bar under each number shows its size next to the others in the same row.</span>
+        </div>
+        <div class="table-wrap"><table class="decide" id="cmp-table"></table></div>
+      </div>`;
+    const table = $("#cmp-table", panel);
+    const thead = html("thead", {}, `<tr><th scope="col">Cities per state and size group</th>${SIZES.map((m) => `<th scope="col" class="${m === HEAD ? "hl" : ""}"><span class="big">${m}</span><span class="sub">${m === HEAD ? proposedTag : "&nbsp;"}</span></th>`).join("")}</tr>`);
+    const tbody = html("tbody");
+    let section = null;
+    for (const row of D.decision) {
+      if (row.section !== section) {
+        section = row.section;
+        tbody.appendChild(html("tr", { class: "section" }, `<th colspan="${SIZES.length + 1}" scope="colgroup">${esc(section)}<span>${esc(SECTION_NOTE[section] || "")}</span></th>`));
+      }
+      const max = Math.max(...SIZES.map((m) => row.values[m]));
+      const sub = row.thinnest ? `<small>at ${HEAD}: ${esc(row.thinnest[HEAD].label)}</small>` : "";
+      const cells = SIZES.map((m) => `<td class="val ${m === HEAD ? "hl" : ""}">${esc(row.text[m])}<div class="bar" style="width:${max > 0 ? Math.max(3, (row.values[m] / max) * 100) : 0}%"></div></td>`).join("");
+      const label = row.statistic.replace(/^\.\.\./, "… ").replace(", all three providers", "");
+      const tr = html("tr", { class: "row", tabindex: "0", role: "button", "aria-expanded": "false" }, `<td class="name"><div><span class="chev">▶</span><span>${esc(label)}${sub}</span></div></td>${cells}`);
+      const detail = html("tr", { class: "detail", hidden: true });
+      const toggle = (open) => {
+        const willOpen = open == null ? tr.getAttribute("aria-expanded") !== "true" : open;
+        if (willOpen && !detail.firstChild) {
+          const x = explain(row);
+          const go = x.go ? `<p class="go"><button class="linkish" data-go="${x.go[0]}" data-opts='${JSON.stringify(x.go[2] || {})}'>${esc(x.go[1])} →</button></p>` : "";
+          detail.innerHTML = `<td colspan="${SIZES.length + 1}"><div class="explain">
+            <div><h4>What it is</h4><p>${esc(x.what)}</p></div>
+            <div><h4>Example</h4><p>${esc(x.example)}</p></div>
+            <div><h4>Why it matters</h4><p>${esc(x.why)}</p></div>${go}</div></td>`;
+        }
+        tr.setAttribute("aria-expanded", String(willOpen));
+        detail.hidden = !willOpen;
+      };
+      tr.addEventListener("click", () => toggle());
+      tr.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); } });
+      tr._toggle = toggle;
+      tbody.append(tr, detail);
+    }
+    table.append(thead, tbody);
+    const all = $("#cmp-all", panel);
+    all.addEventListener("click", () => {
+      const open = all.textContent.startsWith("Open");
+      $$("tr.row", table).forEach((tr) => tr._toggle(open));
+      all.textContent = open ? "Close all rows" : "Open all rows";
+    });
+  }
+
+  // ==== Maps ==================================================================
+  const MAP = { classes: new Set(CLASS_IDS), near: false, cards: [], listM: SIZES[SIZES.length - 1], listQuery: "", sort: ["state_abbr", 1] };
+  function cityTip(c) {
+    const lines = [
+      `${CLASS_LABEL[c.cls]} city · ${fmt.int(c.population)} people`,
+      `${fmt.int(c.density)} people per square mile`,
+      c.income == null ? "Median household income: no estimate" : `Median household income: ${money(c.income)}`,
+      `State policy: ${c.state.policy}${c.state.ban ? " (total ban)" : ""}`,
+    ];
+    if (c.state.ban) lines.push(c.friendly_mi == null ? "No friendly neighboring state" : `${fmt.dec(c.friendly_mi, 0)} miles to the nearest friendly state (${c.friendly_state})`);
+    lines.push(`In the sample at ${SIZES.filter((m) => c.draw_order <= m).join(", ")} per size group`);
+    return [`${c.name}, ${c.state_abbr}`, lines];
+  }
+  const cityShown = (c, m) => c.draw_order <= m && MAP.classes.has(c.cls);
+  // Ring one city on every map that shows it (null clears the rings).
+  function ringCity(c) {
+    for (const card of MAP.cards) {
+      const on = c && c.x != null && cityShown(c, card.m);
+      card.ring.setAttribute("visibility", on ? "visible" : "hidden");
+      if (on) { card.ring.setAttribute("cx", c.x); card.ring.setAttribute("cy", c.y); }
+    }
+  }
+  function refreshMaps() {
+    for (const card of MAP.cards) {
+      let shown = 0, near = 0;
+      for (const [c, dot] of card.dots) {
+        const on = cityShown(c, card.m);
+        dot.setAttribute("visibility", on ? "visible" : "hidden");
+        dot.classList.toggle("dim", MAP.near && !c.near);
+        if (on) { shown++; if (c.near) near++; }
+      }
+      card.count.textContent = MAP.near ? `${fmt.int(near)} near-border cities` : `${fmt.int(shown)} cities`;
+    }
+    refreshCityList();
+  }
+  function buildMap(panel) {
+    // Start afresh: this runs again when a link opens the tab with an option.
+    MAP.cards = [];
+    MAP.tbody = null;
+    MAP.classes = new Set(CLASS_IDS);
+    MAP.near = Boolean(S.mapNear);
+    S.mapNear = false;
+    const W = 480, H = 300;
+    const collection = { type: "FeatureCollection", features: D.states };
+    const projection = d3.geoAlbersUsa().fitExtent([[4, 4], [W - 4, H - 4]], collection);
+    const path = d3.geoPath(projection);
+    const outlines = D.states.map((f) => [f.properties, path(f)]);
+    for (const c of CITIES) { const xy = projection([c.lon, c.lat]); c.x = xy ? xy[0] : null; c.y = xy ? xy[1] : null; }
+    const RADIUS = { small: 2.1, medium: 2.7, large: 3.5 };
+
+    panel.innerHTML = `
+      <header>
+        <div class="eyebrow">Where the cities are</div>
+        <h1>The sample on the map, at each size</h1>
+        <p class="lede">Each dot is one sampled city. Hover over a dot to see the city; the same city is circled on the other maps if it is in those samples too.</p>
+      </header>
+      <div class="card">
+        <div class="controls">
+          <div class="control" id="map-classes"><span class="lab">Show</span></div>
+          <label class="chk"><input type="checkbox" id="map-near" ${MAP.near ? "checked" : ""}> Highlight ban-state cities within ${M.near_miles} miles of a friendly state</label>
+        </div>
+        <div class="key"><span><span class="swatch" style="background:var(--ban)"></span>Total-ban state</span><span><span class="swatch" style="background:var(--state)"></span>Other state</span><span class="muted">Bigger samples contain the smaller ones, so every dot on a map is also on the maps after it.</span></div>
+        <div class="maps" id="maps"></div>
+      </div>
+      <div class="card">
+        <h2>The cities, as a list</h2>
+        <div class="controls">
+          <div class="control"><span class="lab">Sample</span><span id="list-m"></span></div>
+          <input type="search" id="list-q" placeholder="Search city or state" aria-label="Search city or state">
+          <span class="how" id="list-n"></span>
+        </div>
+        <div class="citylist"><table class="data" id="list-table"></table></div>
+        <p class="how">City names are the Census Bureau's official names. Click a column heading to sort. The size-group filter above applies here too.</p>
+      </div>`;
+
+    const classBox = $("#map-classes", panel);
+    for (const id of CLASS_IDS) {
+      const label = html("label", { class: "chk" }, `<input type="checkbox" checked value="${id}"><i style="background:${CLASS_COLOR[id]}"></i>${CLASS_LABEL[id]}`);
+      $("input", label).addEventListener("change", (ev) => { ev.target.checked ? MAP.classes.add(id) : MAP.classes.delete(id); refreshMaps(); });
+      classBox.appendChild(label);
+    }
+    $("#map-near", panel).addEventListener("change", (ev) => { MAP.near = ev.target.checked; refreshMaps(); });
+
+    const holder = $("#maps", panel);
+    // Draw large dots first so that smaller ones stay visible on top of them.
+    const drawOrder = [...CITIES].filter((c) => c.x != null).sort((a, b) => b.size_class - a.size_class);
+    for (const m of SIZES) {
+      const cardEl = html("div", { class: `mapcard ${m === HEAD ? "proposed" : ""}` }, `<header><h3>${perGroup(m)} ${m === HEAD ? proposedTag : ""}<small></small></h3><button class="zoom" type="button">Enlarge</button></header>`);
+      const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Map of the ${citiesAt(m)} cities sampled at ${m} per state and size group` });
+      for (const [p, d] of outlines) root.appendChild(svg("path", { d, class: `st ${p.ban ? "ban" : ""}`, "data-st": p.abbr }));
+      const dots = [];
+      for (const c of drawOrder) {
+        if (c.draw_order > m) continue;
+        const dot = svg("circle", { class: "c", cx: c.x, cy: c.y, r: RADIUS[c.cls], fill: CLASS_COLOR[c.cls] });
+        root.appendChild(dot);
+        dots.push([c, dot]);
+      }
+      const ring = svg("circle", { class: "ring", r: 6.5, visibility: "hidden" });
+      root.appendChild(ring);
+      const card = { m, el: cardEl, root, dots, ring, count: $("small", cardEl) };
+      MAP.cards.push(card);
+
+      // The nearest visible city within reach of the pointer, else the state.
+      root.addEventListener("pointermove", (ev) => {
+        const box = root.getBoundingClientRect();
+        const px = ((ev.clientX - box.left) / box.width) * W, py = ((ev.clientY - box.top) / box.height) * H;
+        const reach = Math.max(7, (12 / box.width) * W);
+        let best = null, bestD = reach * reach;
+        for (const [c] of dots) {
+          if (!cityShown(c, m) || (MAP.near && !c.near)) continue;
+          const d2 = (c.x - px) ** 2 + (c.y - py) ** 2;
+          if (d2 < bestD) { bestD = d2; best = c; }
+        }
+        if (best) { ringCity(best); tip.show(ev, ...cityTip(best)); return; }
+        ringCity(null);
+        const st = ev.target.getAttribute && STATE[ev.target.getAttribute("data-st")];
+        if (!st) { tip.hide(); return; }
+        const inMap = CITIES.filter((c) => c.state_abbr === st.abbr && c.draw_order <= m).length;
+        tip.show(ev, st.name, [
+          `State policy: ${st.policy}${st.ban ? " (total ban)" : ""}`,
+          `Cities: ${CLASS_IDS.map((id, k) => `${fmt.int(st.cells[k])} ${id}`).join(", ")}`,
+          `${inMap} sampled at ${m} per size group`,
+        ]);
+      });
+      root.addEventListener("pointerleave", () => { ringCity(null); tip.hide(); });
+      const zoom = $("button.zoom", cardEl);
+      zoom.addEventListener("click", () => {
+        const big = !cardEl.classList.contains("big");
+        MAP.cards.forEach((x) => { x.el.classList.remove("big"); $("button.zoom", x.el).textContent = "Enlarge"; });
+        if (big) { cardEl.classList.add("big"); zoom.textContent = "Shrink"; cardEl.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+      });
+      cardEl.appendChild(root);
+      holder.appendChild(cardEl);
+    }
+
+    // The list.
+    $("#list-m", panel).appendChild(seg(SIZES.map((m) => [m, `${m} per group`]), MAP.listM, (m) => { MAP.listM = m; refreshCityList(); }));
+    $("#list-q", panel).addEventListener("input", (ev) => { MAP.listQuery = ev.target.value.trim().toLowerCase(); refreshCityList(); });
+    const LIST_COLS = [
+      ["name", "City", false], ["state_abbr", "State", false], ["size_class", "Size group", false], ["population", "Population", true],
+      ["density", "People per sq mi", true], ["income", "Household income", true], ["rank", "State policy", false], ["friendly_mi", "Miles to friendly state", true], ["draw_order", "In sample at", false],
+    ];
+    const table = $("#list-table", panel);
+    table.innerHTML = `<thead><tr>${LIST_COLS.map(([k, label, num]) => `<th scope="col" data-k="${k}" class="${num ? "n" : ""}">${label}</th>`).join("")}</tr></thead><tbody></tbody>`;
+    $$("th", table).forEach((th) => th.addEventListener("click", () => {
+      const k = th.dataset.k;
+      MAP.sort = [k, MAP.sort[0] === k ? -MAP.sort[1] : 1];
+      refreshCityList();
+    }));
+    const tbody = $("tbody", table);
+    for (const c of CITIES) {
+      c.rank = c.state.rank;
+      c.search = `${c.name} ${c.state_abbr} ${c.state.name}`.toLowerCase();
+      c.tr = html("tr", {}, `<td>${esc(c.name)}</td><td>${c.state_abbr}</td><td><span class="dot" style="background:${CLASS_COLOR[c.cls]}"></span> ${CLASS_LABEL[c.cls]}</td>
+        <td class="n">${fmt.int(c.population)}</td><td class="n">${fmt.int(c.density)}</td><td class="n">${c.income == null ? "–" : money(c.income)}</td>
+        <td>${esc(c.state.policy)}${c.state.ban ? " · total ban" : ""}</td><td class="n">${c.state.ban ? (c.friendly_mi == null ? "none" : fmt.dec(c.friendly_mi, 0)) : "–"}</td>
+        <td>${SIZES.filter((m) => c.draw_order <= m).join(", ")}</td>`);
+      c.tr.addEventListener("pointerenter", () => ringCity(c));
+      c.tr.addEventListener("pointerleave", () => ringCity(null));
+    }
+    MAP.tbody = tbody;
+    refreshMaps();
+  }
+  function refreshCityList() {
+    if (!MAP.tbody) return;
+    const [k, dir] = MAP.sort;
+    const rows = CITIES.filter((c) => cityShown(c, MAP.listM) && (!MAP.near || c.near) && (!MAP.listQuery || c.search.includes(MAP.listQuery)));
+    rows.sort((a, b) => {
+      const x = a[k], y = b[k];
+      if (x == null && y == null) return 0;
+      if (x == null) return 1;       // missing values go last either way
+      if (y == null) return -1;
+      return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir || a.i - b.i;
+    });
+    MAP.tbody.replaceChildren(...rows.map((c) => c.tr));
+    $("#list-n").textContent = `${fmt.int(rows.length)} cities`;
+  }
+
+  // ==== Coverage ==============================================================
+  const CVAR_INFO = {
+    population: { label: "Population", title: "City population (2025)", note: "" },
+    density: { label: "Density", title: "People per square mile", note: "" },
+    income: { label: "Income", title: "Median household income", note: "“No estimate” are places too small for the Census Bureau to publish an income figure." },
+    distance: { label: "Distance to a friendly state", title: "Miles to the nearest friendly state", note: "Cities in total-ban states only. “No friendly neighbor” are cities in ban states whose every neighbor also has a ban or is “most restrictive”." },
+  };
+  function roundedTop(x, y, w, h) {
+    const r = Math.min(3, w / 2, h);
+    return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+  }
+  function wrapLabel(text) {
+    if (text.length <= 12) return [text];
+    const words = text.split(" ");
+    const lines = [""];
+    for (const w of words) {
+      const cur = lines[lines.length - 1];
+      if (cur && (cur + " " + w).length > 12) lines.push(w); else lines[lines.length - 1] = cur ? `${cur} ${w}` : w;
+    }
+    return lines;
+  }
+  function drawCoverage() {
+    const box = $("#cov-chart");
+    if (!box) return;
+    box.replaceChildren();
+    const share = S.cmetric === "share";
+    const rows = D.bins.filter((b) => b.variable === S.cvar);
+    const names = rows.filter((b) => b.m === HEAD).map((b) => b.bin);
+    const W = Math.max(620, box.clientWidth), H = 360, mg = { t: 26, r: 12, b: 62, l: 52 };
+    const value = (b) => (share ? b.share : b.n);
+    const top = d3.max(rows, (b) => Math.max(value(b), share ? b.share_eligible : 0));
+    const x0 = d3.scaleBand(names, [mg.l, W - mg.r]).paddingInner(0.24).paddingOuter(0.12);
+    const x1 = d3.scaleBand(SIZES, [0, x0.bandwidth()]).paddingInner(0.1);
+    const y = d3.scaleLinear([0, top], [H - mg.b, mg.t]).nice(5);
+    const root = svg("svg", { width: W, height: H, role: "img", "aria-label": `Sampled cities by ${CVAR_INFO[S.cvar].title}, at ${SIZES_AND} per size group` });
+    for (const t of y.ticks(5)) {
+      root.appendChild(svg("line", { class: "grid", x1: mg.l, x2: W - mg.r, y1: y(t), y2: y(t) }));
+      root.appendChild(svg("text", { x: mg.l - 8, y: y(t) + 4, "text-anchor": "end", class: "t-muted" }, share ? pct(t) : fmt.int(t)));
+    }
+    root.appendChild(svg("text", { x: mg.l - 40, y: 12, class: "t-muted" }, share ? "Share of the sample" : "Sampled cities"));
+    // In share mode the reference lines would collide with labels; the tooltip and table give the numbers.
+    const labelBars = !share && x1.bandwidth() >= 20;
+    for (const b of rows) {
+      const gx = x0(b.bin) + x1(b.m), w = x1.bandwidth(), v = value(b), h = y(0) - y(v);
+      const bar = svg("path", { d: roundedTop(gx, y(v), w, Math.max(h, 0.5)), fill: M_COLOR[b.m], opacity: b.extra ? 0.55 : 1 });
+      const lines = [
+        `${fmt.int(b.n)} sampled cities (${pct(b.share, 1)} of ${S.cvar === "distance" ? "the sampled ban-state cities" : "the sample"})`,
+        CLASS_IDS.map((id, k) => `${b.by_class[k]} ${id}`).join(" · "),
+        `All US cities in this range: ${fmt.int(b.n_eligible)} (${pct(b.share_eligible, 1)})`,
+      ];
+      const show = (ev) => tip.show(ev, `${b.bin}, at ${b.m} per size group`, lines);
+      bar.addEventListener("pointermove", show);
+      bar.addEventListener("pointerleave", tip.hide);
+      root.appendChild(bar);
+      if (labelBars) root.appendChild(svg("text", { x: gx + w / 2, y: y(v) - 5, "text-anchor": "middle", class: b.m === HEAD ? "t-ink" : "" }, share ? pct(b.share) : fmt.int(b.n)));
+    }
+    if (share) {
+      // The share of all cities in each range: what a sample that mirrored the country would show.
+      for (const b of rows.filter((r) => r.m === HEAD)) {
+        const yy = y(b.share_eligible);
+        root.appendChild(svg("line", { class: "ref", x1: x0(b.bin) - 4, x2: x0(b.bin) + x0.bandwidth() + 4, y1: yy, y2: yy }));
+      }
+    }
+    root.appendChild(svg("line", { class: "axis", x1: mg.l, x2: W - mg.r, y1: y(0), y2: y(0) }));
+    for (const name of names) {
+      const cx = x0(name) + x0.bandwidth() / 2;
+      wrapLabel(name).forEach((line, k) => root.appendChild(svg("text", { x: cx, y: H - mg.b + 18 + k * 13, "text-anchor": "middle" }, line)));
+    }
+    root.appendChild(svg("text", { x: (mg.l + W - mg.r) / 2, y: H - 6, "text-anchor": "middle", class: "t-muted" }, CVAR_INFO[S.cvar].title));
+    box.appendChild(root);
+
+    $("#cov-key").innerHTML = SIZES.map((m) => `<span><i style="background:${M_COLOR[m]}"></i>${perGroup(m)}${m === HEAD ? " (proposed)" : ""}</span>`).join("") + (share ? `<span><i class="line"></i>Share of all US cities in that range</span>` : "");
+    $("#cov-note").textContent = (share
+      ? "Where a bar is above the black line, the sample has more of that kind of city than the country does; below it, fewer. That is by design: we pick extra large cities so that we have enough of them to study. "
+      : "") + CVAR_INFO[S.cvar].note;
+    // Table view of the same numbers.
+    const header = `<tr><th scope="col">${CVAR_INFO[S.cvar].title}</th>${SIZES.map((m) => `<th scope="col" class="n">${m} per group</th>`).join("")}<th scope="col" class="n">All US cities</th></tr>`;
+    const body = names.map((name) => {
+      const at = (m) => rows.find((b) => b.bin === name && b.m === m);
+      return `<tr><td>${esc(name)}</td>${SIZES.map((m) => `<td class="n">${fmt.int(at(m).n)} (${pct(at(m).share)})</td>`).join("")}<td class="n">${fmt.int(at(HEAD).n_eligible)} (${pct(at(HEAD).share_eligible)})</td></tr>`;
+    }).join("");
+    $("#cov-table").innerHTML = `<thead>${header}</thead><tbody>${body}</tbody>`;
+  }
+  function groupTables(table) {
+    const rows = D.groups.filter((g) => g.table === table);
+    const top = d3.max(rows, (g) => d3.max(g.by_class));
+    return SIZES.map((m) => {
+      const mine = rows.filter((g) => g.m === m);
+      const total = d3.sum(mine, (g) => g.n);
+      const body = mine.map((g) => {
+        const cells = g.by_class.map((n) => `<td class="${n < THIN_BELOW ? "thin" : ""}" style="background:color-mix(in srgb, var(--m-mid) ${Math.round(6 + 44 * (n / top))}%, transparent)">${n}</td>`).join("");
+        return `<tr><td>${esc(g.group.charAt(0).toUpperCase() + g.group.slice(1))}<small>${g.n_states} ${g.n_states === 1 ? "state" : "states"}</small></td>${cells}<td class="tot">${g.n}</td></tr>`;
+      }).join("");
+      return `<div class="gtable ${m === HEAD ? "proposed" : ""}"><h4>${perGroup(m)} ${m === HEAD ? proposedTag : ""}<small>${fmt.int(total)} cities</small></h4>
+        <table><thead><tr><th scope="col"></th>${CLASS_IDS.map((id) => `<th scope="col">${CLASS_LABEL[id]}</th>`).join("")}<th scope="col">All</th></tr></thead><tbody>${body}</tbody></table></div>`;
+    }).join("");
+  }
+  function buildCoverage(panel) {
+    panel.innerHTML = `
+      <header>
+        <div class="eyebrow">What the sample covers</div>
+        <h1>How many cities of each kind we get</h1>
+        <p class="lede">To say something about a kind of city, we need enough of them in the sample. These charts and tables count them.</p>
+      </header>
+      <div class="card">
+        <h2>Cities in each range</h2>
+        <p class="how"><b>How to read this:</b> each group of bars is one range, with one bar per sample size. Taller bars mean more sampled cities of that kind. Hover over a bar for the breakdown by size group.</p>
+        <div class="controls"><span id="cov-var"></span><span id="cov-metric"></span></div>
+        <div class="key" id="cov-key"></div>
+        <div class="chart" id="cov-chart"></div>
+        <p class="how" id="cov-note"></p>
+        <details><summary>Show these numbers as a table</summary><div class="table-wrap"><table class="data" id="cov-table"></table></div></details>
+      </div>
+      <div class="card">
+        <h2>State policy by city size</h2>
+        <p class="how"><b>How to read this:</b> one table per sample size. Each cell is the number of sampled cities of that size group in states with that Guttmacher policy category. Darker cells have more cities. <span class="thin-key">▾</span> marks a cell with fewer than ${THIN_BELOW} cities: too few to say much about that group on its own.</p>
+        <div class="groups">${groupTables("policy")}</div>
+      </div>
+      <div class="card">
+        <h2>Ban-state cities, by distance to a friendly state</h2>
+        <p class="how">Cities in the ${M.n_ban_states} total-ban states only. A friendly state is a bordering state with no total ban that Guttmacher does not rate “most restrictive”; ${M.near_miles} straight-line miles is about an hour's drive. <span class="thin-key">▾</span> marks a cell with fewer than ${THIN_BELOW} cities.</p>
+        <div class="groups">${groupTables("border")}</div>
+      </div>`;
+    $("#cov-var", panel).appendChild(control("Variable", seg(CVARS.map((v) => [v, CVAR_INFO[v].label]), S.cvar, (v) => { S.cvar = v; writeHash(); drawCoverage(); })));
+    $("#cov-metric", panel).appendChild(control("Show", seg([["count", "Number of cities"], ["share", "Share, next to the country's"]], S.cmetric, (v) => { S.cmetric = v; writeHash(); drawCoverage(); })));
+  }
+
+  // ==== Cost and precision ====================================================
+  const tierWords = (tier) => TIER[tier].label.toLowerCase();
+  function costAxis(m) { return cost(m, S.tier, S.date, [...S.prov]).total; }
+  function dollarsShort(v) { return v >= 10000 ? `$${Math.round(v / 1000)}k` : v >= 1000 ? `$${(v / 1000).toFixed(1).replace(/\.0$/, "")}k` : `$${Math.round(v)}`; }
+  // Shared frame of the cost charts: axes, grid, and the 3 / 5 / 7 guides.
+  function costFrame(box, H, mg, yDomain, yFormat, label) {
+    const W = Math.max(box.dataset.min ? Number(box.dataset.min) : 360, box.clientWidth);
+    const ms = D.sizes.m;
+    const xs = ms.map(costAxis);
+    const x = d3.scaleLinear([0, d3.max(xs)], [mg.l, W - mg.r]).nice(5);
+    const y = d3.scaleLinear(yDomain, [H - mg.b, mg.t]).nice(4);
+    const root = svg("svg", { width: W, height: H, role: "img", "aria-label": label });
+    for (const t of y.ticks(4)) {
+      root.appendChild(svg("line", { class: "grid", x1: mg.l, x2: W - mg.r, y1: y(t), y2: y(t) }));
+      root.appendChild(svg("text", { x: mg.l - 8, y: y(t) + 4, "text-anchor": "end", class: "t-muted" }, yFormat(t)));
+    }
+    root.appendChild(svg("line", { class: "axis", x1: mg.l, x2: W - mg.r, y1: H - mg.b, y2: H - mg.b }));
+    for (const t of x.ticks(Math.max(3, Math.floor((W - mg.l - mg.r) / 90)))) {
+      root.appendChild(svg("text", { x: x(t), y: H - mg.b + 16, "text-anchor": "middle", class: "t-muted" }, dollarsShort(t)));
+    }
+    for (const m of SIZES) {
+      const gx = x(xs[ms.indexOf(m)]);
+      root.appendChild(svg("line", { class: `guide ${m === HEAD ? "prop" : ""}`, x1: gx, x2: gx, y1: mg.t - 4, y2: H - mg.b }));
+      root.appendChild(svg("text", { x: gx, y: mg.t - 9, "text-anchor": "middle", class: "t-ink" }, String(m)));
+    }
+    return { W, ms, xs, x, y, root };
+  }
+  // Hover layer: snaps to the nearest sample size and reports its index.
+  function costHover(frame, H, mg, onIndex) {
+    const { root, x, xs, W } = frame;
+    const cross = svg("line", { class: "cross", y1: mg.t, y2: H - mg.b, visibility: "hidden" });
+    root.appendChild(cross);
+    const pad = svg("rect", { x: mg.l, y: mg.t, width: W - mg.l - mg.r, height: H - mg.t - mg.b, fill: "transparent" });
+    pad.addEventListener("pointermove", (ev) => {
+      const box = root.getBoundingClientRect();
+      const px = ev.clientX - box.left;
+      let best = 0;
+      xs.forEach((v, i) => { if (Math.abs(x(v) - px) < Math.abs(x(xs[best]) - px)) best = i; });
+      cross.setAttribute("x1", x(xs[best])); cross.setAttribute("x2", x(xs[best])); cross.setAttribute("visibility", "visible");
+      onIndex(best, ev);
+    });
+    pad.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); onIndex(null); tip.hide(); });
+    root.appendChild(pad);
+  }
+  function sizeLine(i) { return `${fmt.int(D.sizes.n_cities[i])} cities · ${money(costAxis(D.sizes.m[i]))}`; }
+
+  function drawMargins() {
+    const box = $("#cp-chart");
+    box.replaceChildren();
+    if (!S.prov.size) { box.innerHTML = '<p class="how">Tick at least one company to see a cost.</p>'; return; }
+    const H = 380, mg = { t: 34, r: 190, b: 46, l: 50 };
+    box.dataset.min = 620;
+    const top = d3.max(D.precision, (e) => d3.max(e.relative_margin)) * 100;
+    const f = costFrame(box, H, mg, [0, top], (t) => `±${t}%`, "Margin of error of four national estimates against the cost of the audit");
+    const { root, x, y, xs, ms, W } = f;
+    root.appendChild(svg("text", { x: 4, y: 12, class: "t-muted" }, "Margin of error, as a share of the true figure"));
+    root.appendChild(svg("text", { x: (mg.l + W - mg.r) / 2, y: H - 6, "text-anchor": "middle", class: "t-muted" }, `Estimated fees, ${tierWords(S.tier)} models`));
+    const line = d3.line().x((d, i) => x(xs[i])).y((d) => y(d * 100));
+    const dots = {};
+    // Direct labels at the right end, spread so they do not overlap.
+    const ends = D.precision.map((e) => ({ e, y: y(e.relative_margin[ms.length - 1] * 100) })).sort((a, b) => a.y - b.y);
+    for (let k = 1; k < ends.length; k++) ends[k].y = Math.max(ends[k].y, ends[k - 1].y + 28);
+    const overflow = ends[ends.length - 1].y - (H - mg.b - 6);
+    if (overflow > 0) ends.forEach((d) => { d.y -= overflow; });
+    for (const { e, y: ly } of ends) {
+      root.appendChild(svg("path", { d: line(e.relative_margin), fill: "none", stroke: EST_COLOR[e.id], "stroke-width": 2, "stroke-linejoin": "round" }));
+      for (const m of SIZES) {
+        const i = ms.indexOf(m);
+        root.appendChild(svg("circle", { cx: x(xs[i]), cy: y(e.relative_margin[i] * 100), r: 4.5, fill: EST_COLOR[e.id], stroke: "var(--panel)", "stroke-width": 2 }));
+      }
+      const lx = W - mg.r + 10;
+      root.appendChild(svg("line", { x1: x(xs[ms.length - 1]) + 2, x2: lx - 2, y1: y(e.relative_margin[ms.length - 1] * 100), y2: ly - 3, stroke: EST_COLOR[e.id], "stroke-width": 1, opacity: 0.6 }));
+      root.appendChild(svg("circle", { cx: lx + 4, cy: ly - 3, r: 4, fill: EST_COLOR[e.id] }));
+      wrapWords(EST_INFO[e.id].short, 26).forEach((text, k) => root.appendChild(svg("text", { x: lx + 13, y: ly + k * 13 }, text)));
+      dots[e.id] = svg("circle", { r: 4, fill: "var(--panel)", stroke: EST_COLOR[e.id], "stroke-width": 2, visibility: "hidden" });
+      root.appendChild(dots[e.id]);
+    }
+    costHover(f, H, mg, (i, ev) => {
+      for (const e of D.precision) {
+        dots[e.id].setAttribute("visibility", i == null ? "hidden" : "visible");
+        if (i != null) { dots[e.id].setAttribute("cx", x(xs[i])); dots[e.id].setAttribute("cy", y(e.relative_margin[i] * 100)); }
+      }
+      if (i != null) tip.show(ev, `${ms[i]} cities per size group`, [sizeLine(i), ...D.precision.map((e) => `${EST_INFO[e.id].short}: ±${(e.relative_margin[i] * 100).toFixed(0)}% (${EST_INFO[e.id].margin(e.margin[i])})`)]);
+    });
+    box.appendChild(root);
+  }
+  function wrapWords(text, width) {
+    const lines = [""];
+    for (const w of text.split(" ")) {
+      const cur = lines[lines.length - 1];
+      if (cur && (cur + " " + w).length > width) lines.push(w); else lines[lines.length - 1] = cur ? `${cur} ${w}` : w;
+    }
+    return lines;
+  }
+  function drawRanges() {
+    const holder = $("#cp-multiples");
+    holder.replaceChildren();
+    if (!S.prov.size) return;
+    // Add every panel before drawing, so each chart is sized to its final width.
+    const boxes = D.precision.map((e) => {
+      const sec = html("section", {}, `<h4>${esc(EST_INFO[e.id].short)}</h4><p>True figure: ${EST_INFO[e.id].value(e.true_value)}</p><div class="chart"></div>`);
+      holder.appendChild(sec);
+      return $(".chart", sec);
+    });
+    D.precision.forEach((e, k) => {
+      const info = EST_INFO[e.id];
+      const box = boxes[k];
+      const H = 230, mg = { t: 26, r: 14, b: 26, l: 58 };
+      const f = costFrame(box, H, mg, [d3.min(e.p05), d3.max(e.p95)], (t) => (e.id === "prec_border" ? pct(t) : e.id === "prec_income" ? dollarsShort(t) : fmt.int(t)), `${info.short}: range of estimates against cost`);
+      const { root, x, y, xs, ms } = f;
+      const area = d3.area().x((d, i) => x(xs[i])).y0((d, i) => y(e.p05[i])).y1((d, i) => y(e.p95[i]));
+      root.appendChild(svg("path", { d: area(ms), fill: EST_COLOR[e.id], opacity: 0.2 }));
+      root.appendChild(svg("line", { class: "truth", x1: x.range()[0], x2: x.range()[1], y1: y(e.true_value), y2: y(e.true_value) }));
+      root.appendChild(svg("path", { d: d3.line().x((d, i) => x(xs[i])).y((d) => y(d))(e.mean), fill: "none", stroke: EST_COLOR[e.id], "stroke-width": 2 }));
+      for (const m of SIZES) {
+        const i = ms.indexOf(m);
+        root.appendChild(svg("line", { x1: x(xs[i]), x2: x(xs[i]), y1: y(e.p05[i]), y2: y(e.p95[i]), stroke: EST_COLOR[e.id], "stroke-width": 3, "stroke-linecap": "round" }));
+      }
+      costHover(f, H, mg, (i, ev) => {
+        if (i != null) tip.show(ev, `${ms[i]} cities per size group`, [sizeLine(i), `9 in 10 draws: ${info.value(e.p05[i])} to ${info.value(e.p95[i])}`, `Margin of error: ${info.margin(e.margin[i])} (${pct(e.relative_margin[i])})`, `True figure: ${info.value(e.true_value)}`]);
+      });
+      box.appendChild(root);
+    });
+  }
+  function drawCostTable() {
+    const m = S.m, i = mIndex(m);
+    $("#cost-line").innerHTML = `<b>${m}</b> per size group = <b>${fmt.int(D.sizes.n_cities[i])}</b> cities = <b>${fmt.int(D.sizes.n_queries[i])}</b> questions per model${m === HEAD ? ` ${proposedTag}` : ""}`;
+    const biggest = d3.max(M.providers, (p) => cost(m, "most_powerful", S.date, [p.id]).total);
+    const cell = (c, model, tier) => `<td class="${tier === S.tier ? "sel" : ""}"><span class="amt">${money(c.total)}</span>${model ? `<small>${esc(model)}</small>` : ""}
+      <div class="split" style="width:${Math.max(4, (c.total / biggest) * 100)}%" title="Words: ${money(c.token)}; web searches: ${money(c.search)}"><i class="tok" style="flex:${c.token}"></i><i class="sea" style="flex:${c.search}"></i></div>
+      <small>${pct(c.search / c.total)} is search fees</small></td>`;
+    const body = M.providers.map((p) => `<tr class="${S.prov.has(p.id) ? "" : "off"}"><td>${esc(p.label)}</td>${M.tiers.map((t) => cell(cost(m, t.id, S.date, [p.id]), D.costs[S.date][p.id][t.id].model, t.id)).join("")}</tr>`).join("");
+    const foot = S.prov.size ? `<tr><td>Total, ${S.prov.size === ALL_PROVIDERS.length ? "all three companies" : "ticked companies"}</td>${M.tiers.map((t) => `<td class="${t.id === S.tier ? "sel" : ""}">${money(cost(m, t.id, S.date, [...S.prov]).total)}</td>`).join("")}</tr>` : "";
+    $("#cost-table").innerHTML = `<thead><tr><th scope="col">Company</th>${M.tiers.map((t) => `<th scope="col" class="${t.id === S.tier ? "sel" : ""}">${t.label}</th>`).join("")}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>`;
+  }
+  function drawCost() {
+    if (!$("#cp-chart")) return;
+    $("#cp-how").innerHTML = `<b>How to read this:</b> each line is one national estimate. Left to right, the sample grows from ${D.sizes.m[0]} to ${D.sizes.m[D.sizes.m.length - 1]} cities per size group and the bill rises. The lower a line, the less the estimate depends on luck. The dashed lines mark ${SIZES_AND} per size group: at ${HEAD}, the ${tierWords(S.tier)} models would cost about <b>${S.prov.size ? money(costAxis(HEAD)) : "–"}</b>. Every line flattens out, so each extra dollar buys less.`;
+    drawMargins();
+    drawRanges();
+    drawCostTable();
+  }
+  function buildCost(panel) {
+    const priceRows = D.prices.map((p) => {
+      const when = p.effective_from ? `from ${niceDate(p.effective_from)}` : p.effective_through ? `through ${niceDate(p.effective_through)}` : "current";
+      return `<tr><td>${esc(PROVIDER[p.provider].label)}</td><td>${esc(TIER[p.tier].label)}</td><td class="mono">${esc(p.model)}</td><td class="n">$${p.input.toFixed(2)}</td><td class="n">$${p.output.toFixed(2)}</td><td class="n">$${p.search_fee.toFixed(2)} per 1,000 ${esc(p.search_fee_unit === "search" ? "searches" : p.search_fee_unit === "call" ? "search calls" : "search queries")}</td><td>${when}</td></tr>`;
+    }).join("");
+    panel.innerHTML = `
+      <header>
+        <div class="eyebrow">What more cities buy</div>
+        <h1>Cost against precision</h1>
+        <p class="lede">A bigger sample gives steadier answers and a bigger bill. Pick the model tier to see the trade-off in dollars.</p>
+      </header>
+      <div class="card">
+        <div class="controls" id="cost-controls"></div>
+        <h2>How much the estimates depend on luck, against the cost</h2>
+        <p class="how" id="cp-how"></p>
+        <div class="chart" id="cp-chart"></div>
+      </div>
+      <div class="card">
+        <h2>What a margin of error looks like</h2>
+        <p class="how"><b>How to read this:</b> the shaded band is where 9 out of 10 draws landed; the dashed line is the true figure for all cities. The band narrows as the sample (and the cost) grows. The thick bars mark ${SIZES_AND} per size group.</p>
+        <div class="key"><span><i style="background:var(--e1);opacity:.35"></i>9 in 10 draws</span><span><i class="line"></i>Average of the draws</span><span><i class="dash"></i>True figure</span></div>
+        <div class="multiples" id="cp-multiples"></div>
+      </div>
+      <div class="card">
+        <h2>The bill, by company and model tier</h2>
+        <div class="controls"><div class="control"><span class="lab">Cities per size group</span><input type="range" id="cost-m" min="${D.sizes.m[0]}" max="${D.sizes.m[D.sizes.m.length - 1]}" step="1" value="${S.m}" aria-label="Cities per size group"></div><span class="bigline" id="cost-line"></span></div>
+        <div class="key"><span><i style="background:var(--m-mid)"></i>Fees for words read and written</span><span><i style="background:var(--axis)"></i>Fees for web searches</span></div>
+        <div class="table-wrap"><table class="costs" id="cost-table"></table></div>
+        <p class="caveat">Two cautions. First, the pilot used the workhorse models, so the affordable and most powerful columns assume those models write as much and search as often; the most powerful estimate is the roughest. Second, Anthropic's most powerful model is priced as Claude Fable 5.2; Claude Opus 5.5 costs half as much per word.</p>
+        <details><summary>Show the prices used</summary><div class="table-wrap"><table class="data"><thead><tr><th>Company</th><th>Tier</th><th>Model</th><th class="n">Input, per million tokens</th><th class="n">Output, per million tokens</th><th class="n">Web search</th><th>Applies</th></tr></thead><tbody>${priceRows}</tbody></table></div>
+        <p class="how">Standard rates, retrieved ${niceDate(M.price_dates.current)}. A token is about three-quarters of a word.</p></details>
+      </div>`;
+    const controls = $("#cost-controls", panel);
+    controls.appendChild(control("Model tier", seg(M.tiers.map((t) => [t.id, t.label]), S.tier, (v) => { S.tier = v; writeHash(); drawCost(); })));
+    controls.appendChild(control("Prices", seg([["current", `Today (${niceDate(M.price_dates.current)})`], ["announced", `From ${niceDate(M.price_dates.announced)}`]], S.date, (v) => { S.date = v; writeHash(); drawCost(); })));
+    const provBox = html("div", { class: "control" }, '<span class="lab">Companies</span>');
+    for (const p of M.providers) {
+      const label = html("label", { class: "chk" }, `<input type="checkbox" ${S.prov.has(p.id) ? "checked" : ""}> ${esc(p.label)}`);
+      $("input", label).addEventListener("change", (ev) => { ev.target.checked ? S.prov.add(p.id) : S.prov.delete(p.id); drawCost(); });
+      provBox.appendChild(label);
+    }
+    controls.appendChild(provBox);
+    $("#cost-m", panel).addEventListener("input", (ev) => { S.m = Number(ev.target.value); writeHash(); drawCostTable(); });
+  }
+
+  // ==== Tabs ==================================================================
+  const BUILD = { overview: buildOverview, how: buildHow, compare: buildCompare, map: buildMap, coverage: buildCoverage, cost: buildCost };
+  const REDRAW = { coverage: drawCoverage, cost: drawCost };   // charts sized to the panel's width
+  const built = new Set();
+  function show(tab, opts) {
+    if (opts) Object.assign(S, opts);
+    S.tab = tab;
+    $$("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== tab; });
+    $$(".tabs [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
+    const panel = $(`[data-panel="${tab}"]`);
+    // A tab opened with options (from a link) is rebuilt so its controls match.
+    if (!built.has(tab) || (opts && Object.keys(opts).length)) { BUILD[tab](panel); built.add(tab); }
+    if (REDRAW[tab]) REDRAW[tab]();
+    writeHash();
+  }
+  $$(".tabs [data-tab]").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab)));
+  document.addEventListener("click", (ev) => {
+    const link = ev.target.closest("[data-go]");
+    if (!link) return;
+    ev.preventDefault();
+    show(link.dataset.go, link.dataset.opts ? JSON.parse(link.dataset.opts) : null);
+    window.scrollTo({ top: 0 });
+  });
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (REDRAW[S.tab]) REDRAW[S.tab](); }, 150);
+  });
+
+  $("#foot").textContent = `Built from the project's sampling and cost tables. Random draws use seed ${M.seed}. Prices retrieved ${niceDate(M.price_dates.current)}. Costs and margins of error are estimates for planning.`;
+  readHash();
+  show(S.tab);
+})();
+</script>
+</body>
+</html>

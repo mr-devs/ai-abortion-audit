@@ -1,0 +1,23 @@
+build_city_sample_explorer.py report
+
+Page: city_sample_explorer.html (0.60 MB)
+
+Records embedded:
+  State outlines: 50
+  Sampled cities (draw order up to 7): 924
+    in the sample of 3 per state and size class: 416
+    in the sample of 5 per state and size class: 675
+    in the sample of 7 per state and size class: 924
+  Decision-table rows: 21
+  Coverage ranges: 78
+  Comparison groups: 30
+  National estimates: 4
+  Sample sizes with a cost: 20
+  Price rows: 11
+
+Price dates: current = 2026-11-18; announced = 2027-01-01
+
+Checks passed:
+  The number of cities at each compared size equals the decision table's.
+  Each thinnest range named on the page has the decision table's count.
+  Every model has a cost at every sample size.
