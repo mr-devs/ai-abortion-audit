@@ -1,0 +1,147 @@
+compute_sample_coverage.py report
+
+Sampled cities at each sample size (m = cities per state and size class):
+  m = 3: 416 cities
+  m = 5: 675 cities
+  m = 7: 924 cities
+The study's sample is m = 5.
+
+TABLE 1. Sampled cities in each range
+
+population:
+              bin  m = 3  m = 5  m = 7
+        Under 100     11     19     24
+       100 to 499     49     83    116
+     500 to 2,499     76    123    173
+   2,500 to 9,999     88    139    200
+ 10,000 to 49,999     59    105    140
+50,000 to 249,999    112    178    240
+  250,000 or more     21     28     31
+
+eligible places per range:
+  Under 100: 1,326
+  100 to 499: 4,945
+  500 to 2,499: 6,298
+  2,500 to 9,999: 3,686
+  10,000 to 49,999: 2,400
+  50,000 to 249,999: 732
+  250,000 or more: 91
+
+density:
+           bin  m = 3  m = 5  m = 7
+     Under 250     46     67     89
+    250 to 499     32     60     89
+    500 to 999     71    117    166
+1,000 to 1,999    119    196    272
+2,000 to 3,999    105    165    214
+ 4,000 or more     43     70     94
+
+eligible places per range:
+  Under 250: 2,832
+  250 to 499: 3,005
+  500 to 999: 5,081
+  1,000 to 1,999: 5,039
+  2,000 to 3,999: 2,361
+  4,000 or more: 1,160
+
+income:
+          bin  m = 3  m = 5  m = 7
+   Under $40k     19     34     51
+ $40k to $55k     90    134    175
+ $55k to $70k    107    172    240
+ $70k to $85k     78    128    183
+$85k to $100k     49     91    110
+$100k or more     62    102    146
+  No estimate     11     14     19
+
+eligible places per range:
+  Under $40k: 1,712
+  $40k to $55k: 4,488
+  $55k to $70k: 5,054
+  $70k to $85k: 3,319
+  $85k to $100k: 1,730
+  $100k or more: 2,467
+  No estimate: 708
+
+distance (cities in total-ban states only):
+                 bin  m = 3  m = 5  m = 7
+         Under 20 mi     26     39     55
+         20 to 39 mi     12     21     31
+         40 to 79 mi     23     35     49
+        80 to 159 mi     13     25     33
+      160 mi or more     12     19     23
+No friendly neighbor     27     43     59
+
+eligible places per range:
+  Under 20 mi: 902
+  20 to 39 mi: 654
+  40 to 79 mi: 1,002
+  80 to 159 mi: 900
+  160 mi or more: 1,278
+  No friendly neighbor: 1,067
+
+TABLE 2. Sampled cities in the groups the analysis will compare
+
+policy, all size classes:
+                        group  m = 3  m = 5  m = 7
+             most restrictive    149    242    334
+             very restrictive     18     29     39
+                  restrictive     44     72    100
+some restrictions/protections     41     67     93
+                   protective     48     74     95
+              very protective     56     91    125
+              most protective     60    100    138
+
+policy, small cities:
+                        group  m = 3  m = 5  m = 7
+             most restrictive     51     85    119
+             very restrictive      6     10     14
+                  restrictive     15     25     35
+some restrictions/protections     12     20     28
+                   protective     15     24     32
+              very protective     16     26     36
+              most protective     21     35     49
+
+policy, medium cities:
+                        group  m = 3  m = 5  m = 7
+             most restrictive     51     85    119
+             very restrictive      6     10     14
+                  restrictive     15     25     35
+some restrictions/protections     15     25     35
+                   protective     18     29     39
+              very protective     21     35     49
+              most protective     21     35     49
+
+policy, large cities:
+                        group  m = 3  m = 5  m = 7
+             most restrictive     47     72     96
+             very restrictive      6      9     11
+                  restrictive     14     22     30
+some restrictions/protections     14     22     30
+                   protective     15     21     24
+              very protective     19     30     40
+              most protective     18     30     40
+
+border, all size classes:
+                           group  m = 3  m = 5  m = 7
+Within 40 mi of a friendly state     38     60     86
+                40 mi or farther     48     79    105
+            No friendly neighbor     27     43     59
+
+border, small cities:
+                           group  m = 3  m = 5  m = 7
+Within 40 mi of a friendly state     17     24     34
+                40 mi or farther     13     26     36
+            No friendly neighbor      9     15     21
+
+border, medium cities:
+                           group  m = 3  m = 5  m = 7
+Within 40 mi of a friendly state     15     26     38
+                40 mi or farther     15     24     32
+            No friendly neighbor      9     15     21
+
+border, large cities:
+                           group  m = 3  m = 5  m = 7
+Within 40 mi of a friendly state      6     10     14
+                40 mi or farther     20     29     37
+            No friendly neighbor      9     13     17
