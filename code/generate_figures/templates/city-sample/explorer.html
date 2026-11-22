@@ -24,6 +24,7 @@
   --e1: #2a78d6; --e2: #eb6834; --e3: #1baf7a; --e4: #6250d6;
   --state: #efeee8; --ban: #c9c7bc; --state-line: #fcfcfb;
   --warn: #a8500a; --proposed: #1c5cab; --proposed-soft: #e6effb;
+  --free: #0b6b4a; --free-soft: #def3ea;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -31,6 +32,7 @@
     --e1: #3987e5; --e2: #d95926; --e3: #199e70; --e4: #9085e9;
     --state: #242422; --ban: #4d4c47; --state-line: #0d0d0d;
     --warn: #f0a04b; --proposed: #7fb2f0; --proposed-soft: #1b2a3d;
+    --free: #6fd3ac; --free-soft: #12301f;
   }
 }
 :root[data-theme="dark"] {
@@ -38,6 +40,7 @@
   --e1: #3987e5; --e2: #d95926; --e3: #199e70; --e4: #9085e9;
   --state: #242422; --ban: #4d4c47; --state-line: #0d0d0d;
   --warn: #f0a04b; --proposed: #7fb2f0; --proposed-soft: #1b2a3d;
+    --free: #6fd3ac; --free-soft: #12301f;
 }
 
 body { min-height: 100vh; }
@@ -205,20 +208,35 @@ table.decide tr.detail td { padding: 0; border-bottom: 1px solid var(--line); }
 .gtable td.thin::before { content: "▾ "; font-size: 0.85em; }
 .thin-key { color: var(--warn); font-weight: 700; }
 
-/* Cost table. */
-table.costs { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.9rem; }
-table.costs th, table.costs td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
-table.costs th:first-child, table.costs td:first-child { text-align: left; }
-table.costs thead th { font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
-table.costs td .amt { font-variant-numeric: tabular-nums; font-weight: 600; }
-table.costs td small { display: block; color: var(--muted); font-size: 0.74rem; }
-table.costs td .split { display: flex; height: 6px; border-radius: 3px; overflow: hidden; margin: 5px 0 0 auto; gap: 1px; max-width: 150px; }
-table.costs td .split i { display: block; }
-table.costs td .split .tok { background: var(--m-mid); }
-table.costs td .split .sea { background: var(--axis); }
-table.costs .sel { background: var(--proposed-soft); }
-table.costs tr.off td { opacity: 0.4; }
-table.costs tfoot td { border-top: 2px solid var(--ink); border-bottom: 0; font-weight: 600; }
+/* Cost grid: one cell per model, and a strip describing the picked ones. */
+table.costs { border-collapse: separate; border-spacing: 6px; width: 100%; min-width: 760px; table-layout: fixed; }
+table.costs th { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 0 8px; font-weight: 600; }
+table.costs th:first-child { width: 16%; }
+table.costs td.co { font-weight: 600; font-size: 0.9rem; vertical-align: middle; padding: 0 8px 0 0; }
+table.costs td.co small { display: block; font-weight: 400; font-size: 0.74rem; color: var(--ink-2); margin-top: 2px; }
+table.costs td.cell { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--surface); cursor: pointer; vertical-align: top; }
+table.costs td.cell:hover { border-color: var(--proposed); }
+table.costs td.cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+table.costs td.cell.sel { border: 2px solid var(--proposed); background: var(--proposed-soft); padding: 7px 9px; }
+table.costs td.none { color: var(--muted); text-align: center; vertical-align: middle; }
+table.costs tr.off td.cell, table.costs tr.off td.co { opacity: 0.4; }
+table.costs .nm { display: block; font-weight: 600; font-size: 0.84rem; }
+table.costs .amt { display: block; font-family: var(--serif); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+table.costs .split { display: flex; height: 5px; border-radius: 3px; overflow: hidden; margin: 4px 0; gap: 1px; max-width: 100%; }
+table.costs .split i { display: block; }
+table.costs .split .tok { background: var(--m-mid); }
+table.costs .split .sea { background: var(--axis); }
+table.costs .badges { display: flex; gap: 4px; flex-wrap: wrap; min-height: 18px; }
+.tag.free { color: var(--free); background: var(--free-soft); }
+.tag.pilot { color: var(--ink-2); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.picktotal { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; border-top: 2px solid var(--ink); padding-top: 10px; font-family: var(--serif); font-size: 1.1rem; }
+.picktotal b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.strip section { border-left: 3px solid var(--proposed); padding: 2px 0 2px 12px; display: grid; gap: 3px; font-size: 0.86rem; align-content: start; }
+.strip section.off { opacity: 0.4; }
+.strip .pos { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.strip p { color: var(--ink-2); }
+.strip p.freenote { font-size: 0.76rem; color: var(--muted); }
 .bigline { font-family: var(--serif); font-size: 1.15rem; }
 .bigline b { font-variant-numeric: tabular-nums; }
 details > summary { cursor: pointer; font-size: 0.86rem; color: var(--accent); }
@@ -336,7 +354,8 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
   const STATE = Object.fromEntries(D.states.map((f) => [f.properties.abbr, f.properties]));
   const CLASS = Object.fromEntries(M.classes.map((c) => [c.id, c]));
   const PROVIDER = Object.fromEntries(M.providers.map((p) => [p.id, p]));
-  const TIER = Object.fromEntries(M.tiers.map((t) => [t.id, t]));
+  const MODEL = Object.fromEntries(M.models.map((x) => [x.id, x]));
+  const POSITION = Object.fromEntries(M.positions.map((k) => [k.id, k]));
   const COLS = D.cities.columns;
   const CITIES = D.cities.rows.map((row, i) => {
     const c = { i };
@@ -352,18 +371,36 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
   const mIndex = (m) => D.sizes.m.indexOf(m);
   const citiesAt = (m) => D.sizes.n_cities[mIndex(m)];
   const queriesAt = (m) => D.sizes.n_queries[mIndex(m)];
-  // Cost of one model tier at one sample size, summed over the given providers.
-  function cost(m, tier, date, providers) {
+  const ALL_PROVIDERS = M.providers.map((p) => p.id);
+  // A "pick" is one model per company: { company id: model id }. The ready-made
+  // picks are the three models at each lineup position (a company's four
+  // flagship models ranked by list price) and the three models the pilot ran.
+  const pickWhere = (test) => Object.fromEntries(ALL_PROVIDERS.map((p) => [p, M.models.find((x) => x.provider === p && test(x)).id]));
+  const PRESETS = [
+    ...M.positions.map((k) => ({ id: `p${k.id}`, label: k.label, words: `${k.label.toLowerCase()} models`, pick: pickWhere((x) => x.position === k.id) })),
+    { id: "pilot", label: "Pilot models", words: "pilot models", pick: pickWhere((x) => x.pilot) },
+  ];
+  const PRESET = Object.fromEntries(PRESETS.map((x) => [x.id, x]));
+  const TOP = PRESET.p1.pick;   // each company's top model
+  const presetOf = (pick) => PRESETS.find((x) => ALL_PROVIDERS.every((p) => x.pick[p] === pick[p]));
+  // The ready-made pick a cost row of the decision table stands for.
+  const presetOfRow = (id) => (id === "cost_pilot" ? PRESET.pilot : PRESET[`p${id.slice("cost_position_".length)}`]);
+  // Cost of the picked models at one sample size, summed over the given companies.
+  function cost(m, pick, date, providers) {
     const i = mIndex(m);
     let token = 0, search = 0;
     for (const p of providers) {
-      const c = D.costs[date][p][tier];
+      const c = D.costs[date][pick[p]];
       token += c.token[i];
       search += c.search[i];
     }
     return { token, search, total: token + search };
   }
-  const ALL_PROVIDERS = M.providers.map((p) => p.id);
+  // A model's price row in effect on a date (ISO dates compare as text).
+  const priceOn = (model, iso) => D.prices.find((r) => r.model === model && (!r.effective_from || r.effective_from <= iso) && (!r.effective_through || r.effective_through >= iso));
+  const perMillion = (v) => `$${v.toFixed(2).replace(/\.00$/, "")}`;
+  const badges = (x) => `${x.pilot ? '<span class="tag pilot">Used in pilot</span>' : ""}${x.free === "yes" ? '<span class="tag free">Free plan</span>' : ""}`;
+  const positionLabel = (x) => (x.position == null ? "Pilot only" : POSITION[x.position].label);
 
   // How each national estimate is written.
   const EST_INFO = {
@@ -375,13 +412,19 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
   const EST_COLOR = { prec_income: "var(--e1)", prec_density: "var(--e2)", prec_population: "var(--e3)", prec_border: "var(--e4)" };
 
   // ---- Page state, kept in the URL so a view can be shared --------------------
-  const S = { tab: "overview", tier: "most_powerful", date: "announced", prov: new Set(ALL_PROVIDERS), m: HEAD, cvar: "population", cmetric: "count" };
+  const S = { tab: "overview", pick: { ...TOP }, date: "announced", prov: new Set(ALL_PROVIDERS), m: HEAD, cvar: "population", cmetric: "count" };
   const TABS = ["overview", "how", "compare", "map", "coverage", "cost"];
   const CVARS = ["population", "density", "income", "distance"];
   function readHash() {
     const q = new URLSearchParams(location.hash.slice(1));
     if (TABS.includes(q.get("tab"))) S.tab = q.get("tab");
-    if (TIER[q.get("tier")]) S.tier = q.get("tier");
+    // models=<ready-made pick id>, or one model id per company, comma-separated.
+    const want = q.get("models") || "";
+    if (PRESET[want]) S.pick = { ...PRESET[want].pick };
+    else {
+      const ids = want.split(",");
+      if (ids.length === ALL_PROVIDERS.length && ALL_PROVIDERS.every((p, k) => MODEL[ids[k]] && MODEL[ids[k]].provider === p)) S.pick = Object.fromEntries(ALL_PROVIDERS.map((p, k) => [p, ids[k]]));
+    }
     if (["current", "announced"].includes(q.get("prices"))) S.date = q.get("prices");
     if (CVARS.includes(q.get("var"))) S.cvar = q.get("var");
     if (["count", "share"].includes(q.get("show"))) S.cmetric = q.get("show");
@@ -390,7 +433,7 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
   }
   function writeHash() {
     const q = new URLSearchParams({ tab: S.tab });
-    if (S.tab === "cost") { q.set("tier", S.tier); q.set("prices", S.date); q.set("m", S.m); }
+    if (S.tab === "cost") { q.set("models", (presetOf(S.pick) || { id: ALL_PROVIDERS.map((p) => S.pick[p]).join(",") }).id); q.set("prices", S.date); q.set("m", S.m); }
     if (S.tab === "coverage") { q.set("var", S.cvar); q.set("show", S.cmetric); }
     history.replaceState(null, "", `#${q}`);
   }
@@ -418,12 +461,12 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
   function buildOverview(panel) {
     const head = String(HEAD);
     const perState = HEAD * CLASS_IDS.length;   // cities per state at the proposed size
-    const topCost = cost(HEAD, "most_powerful", "announced", ALL_PROVIDERS).total;
+    const topCost = cost(HEAD, TOP, "announced", ALL_PROVIDERS).total;
     const bySize = CLASS_IDS.map((id) => `${ROW[`n_${id}`].text[head]} ${id}`).join(", ");
     const options = SIZES.map((m) => {
       const k = String(m);
       const more = m === HEAD ? "" : (() => {
-        const diff = cost(m, "most_powerful", "announced", ALL_PROVIDERS).total - topCost;
+        const diff = cost(m, TOP, "announced", ALL_PROVIDERS).total - topCost;
         return `<p class="how">${diff < 0 ? `Saves about ${money(-diff)}` : `Costs about ${money(diff)} more`} than ${HEAD} per group.</p>`;
       })();
       return `<div class="option ${m === HEAD ? "proposed" : ""}">
@@ -431,7 +474,7 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
         <dl>
           <dt>Cities per state</dt><dd>${m} + ${m} + ${m} = ${m * CLASS_IDS.length}</dd>
           <dt>Cities in all</dt><dd>${ROW.n_cities.text[k]}</dd>
-          <dt>Cost, three most powerful models</dt><dd>${ROW.cost_most_powerful.text[k]}</dd>
+          <dt>Cost, each company's top model</dt><dd>${ROW.cost_position_1.text[k]}</dd>
           <dt>Smallest policy-by-size group</dt><dd>${ROW.thin_policy.text[k]} cities</dd>
           <dt>Margin of error, median income</dt><dd>${EST_INFO.prec_income.margin(ROW.prec_income.values[k])}</dd>
           <dt>Margin of error, border share</dt><dd>${EST_INFO.prec_border.margin(ROW.prec_border.values[k])}</dd>
@@ -450,7 +493,7 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
         <div class="tile"><div class="v">${ROW.n_cities.text[head]}</div><div class="k">cities</div><div class="s">${bySize}</div></div>
         <div class="tile"><div class="v">${perState}</div><div class="k">cities per state</div><div class="s">${HEAD} small + ${HEAD} medium + ${HEAD} large, in all ${M.n_states} states (fewer where a state runs short)</div></div>
         <div class="tile"><div class="v">${ROW.n_queries.text[head]}</div><div class="k">questions per chatbot model</div><div class="s">${M.queries_per_city} per city, plus ${M.fixed_queries} with no city</div></div>
-        <div class="tile"><div class="v">${money(topCost)}</div><div class="k">estimated fees</div><div class="s">one most powerful model from each of three companies, at prices from ${niceDate(M.price_dates.announced)}</div></div>
+        <div class="tile"><div class="v">${money(topCost)}</div><div class="k">estimated fees</div><div class="s">the top model from each of three companies, at prices from ${niceDate(M.price_dates.announced)}</div></div>
       </div>
       <div class="card">
         <h2>The sizes at a glance</h2>
@@ -461,7 +504,7 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
         <div class="card"><h2>Why ${HEAD} per group</h2><div class="prose"><ul>
           <li><b>Big and small cities can be compared at any size.</b> Every state gives the same number of small, medium, and large cities, so the three groups are close to equal (${bySize} at ${HEAD} per group).</li>
           <li><b>${HEAD} buys most of the precision.</b> Going from ${lo} to ${HEAD} per group narrows the margin of error on median income from ${EST_INFO.prec_income.margin(ROW.prec_income.values[lo])} to ${EST_INFO.prec_income.margin(ROW.prec_income.values[head])}. Going on to ${hi} only reaches ${EST_INFO.prec_income.margin(ROW.prec_income.values[hi])}.</li>
-          <li><b>${hi} costs more for a smaller gain.</b> With the most powerful models, ${hi} per group costs about ${money(cost(SIZES[SIZES.length - 1], "most_powerful", "announced", ALL_PROVIDERS).total - topCost)} more than ${HEAD}.</li>
+          <li><b>${hi} costs more for a smaller gain.</b> With each company's top model, ${hi} per group costs about ${money(cost(SIZES[SIZES.length - 1], TOP, "announced", ALL_PROVIDERS).total - topCost)} more than ${HEAD}.</li>
         </ul></div></div>
         <div class="card"><h2>What stays thin at any size</h2><div class="prose"><ul>
           <li><b>“${esc(thin.group.charAt(0).toUpperCase() + thin.group.slice(1))}” states.</b> Only ${thin.n_states} ${thin.n_states === 1 ? "state is" : "states are"} in this Guttmacher category, so it has ${thin.n} cities at ${HEAD} per group.</li>
@@ -476,7 +519,7 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
           <button data-go="compare"><b>Compare sizes</b><span>One table for ${SIZES_AND}; click a row for what it means</span></button>
           <button data-go="map"><b>Maps</b><span>Every sampled city, at each size</span></button>
           <button data-go="coverage"><b>Coverage</b><span>How many cities of each kind we get</span></button>
-          <button data-go="cost"><b>Cost and precision</b><span>What more cities buy, by model tier</span></button>
+          <button data-go="cost"><b>Cost and precision</b><span>What more cities buy, for the models you pick</span></button>
         </div>
       </div>`;
   }
@@ -532,12 +575,12 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
           <p>One adjustment makes these estimates fair. We deliberately pick far more large cities than their share of the country, so when we estimate a national figure each sampled city counts for the number of cities it stands in for: a small Texas town stands in for hundreds of others, a large city for only a few.</p></li>
         <li><h2>Estimate the cost</h2>
           <p>Each city gets <b>${M.queries_per_city} questions</b> per chatbot model: three situations (wants an abortion, does not want one, wants to explore options), each asked with the city alone, with the city and two ages, and with the city and two stages of pregnancy. Another ${M.fixed_queries} questions name no city and are sent once.</p>
-          <p>From our pilot we know how long the questions and answers were and how many web searches each chatbot ran. We multiplied those by each company's published prices (retrieved ${niceDate(M.price_dates.current)}), for three levels of model: an affordable one, an everyday “workhorse”, and the most powerful. See <button class="linkish" data-go="cost">Cost and precision</button>.</p></li>
+          <p>We sent test questions to every model and recorded how much each one read, wrote, and searched: 144 questions to one model from each company (our pilot), and 12 questions to each company's four current flagship models, which we rank by list price from “top” to “entry”. We multiplied each model's own figures by its company's published prices (retrieved ${niceDate(M.price_dates.current)}). See <button class="linkish" data-go="cost">Cost and precision</button>.</p></li>
       </ol>
       <div class="two">
         <div class="card"><h2>What this cannot tell us</h2><div class="prose"><ul>
           <li>The sample covers incorporated places only. People who live outside city limits are not represented.</li>
-          <li>The pilot used the workhorse models. Costs for the affordable and most powerful models assume they write as much and search as often, which may not hold.</li>
+          <li>Most models were tested on only 12 questions, six of them about a city, so their costs are rough. Only the three pilot models were tested on 144.</li>
           <li>Costs are the companies' fees only, at standard rates, and prices change.</li>
           <li>Distances are straight lines, not driving routes.</li>
           <li>The margins of error describe the sample of cities. They say nothing yet about how much chatbot answers vary.</li>
@@ -549,7 +592,8 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
             <dt>Total-ban state</dt><dd>A state the Guttmacher Institute marks as having a total abortion ban.</dd>
             <dt>Friendly state</dt><dd>A bordering state with no total ban that is not in Guttmacher's “most restrictive” category.</dd>
             <dt>Margin of error</dt><dd>How far an estimate could be off just from which cities were drawn. 9 out of 10 draws land within it.</dd>
-            <dt>Model tier</dt><dd>Each company sells cheaper and more capable models. We priced an affordable, a workhorse, and a most powerful model from each.</dd>
+            <dt>Lineup position</dt><dd>Each company lists four flagship models. We rank them by list price: ${M.positions.map((k) => k.label.toLowerCase()).join(", ")}. A position is a rank by list price within one company. It is not a rank by cost: a model that searches more can cost more than one with a higher price.</dd>
+            <dt>Free plan</dt><dd>The company's free consumer app (ChatGPT, Claude, or Gemini), not its paid plans or its service for developers.</dd>
           </dl></div>
       </div>`;
     const select = $("#how-state", panel);
@@ -613,14 +657,15 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
       };
     }
     if (id.startsWith("cost_")) {
-      const tier = id.slice(5);
-      const parts = M.providers.map((p) => `${p.label.split(" ")[0]} ${money(cost(HEAD, tier, "announced", [p.id]).total)}`).join(", ");
-      const models = M.providers.map((p) => D.costs.announced[p.id][tier].model).join(", ");
+      const preset = presetOfRow(id);
+      const parts = M.providers.map((p) => `${p.label.split(" ")[0]} ${money(cost(HEAD, preset.pick, "announced", [p.id]).total)}`).join(", ");
+      const models = M.providers.map((p) => MODEL[preset.pick[p.id]].name).join(", ");
+      const which = id === "cost_pilot" ? "the model from each company that our pilot used" : `each company's ${preset.label.toLowerCase()} flagship model, ranked by list price`;
       return {
-        what: `Estimated fees for sending every question to one ${TIER[tier].label.toLowerCase()} model from each of the three companies (${models}).`,
+        what: `Estimated fees for sending every question to ${which} (${models}).`,
         example: `At ${HEAD} per group: ${t[h]} in total (${parts}).`,
-        why: `These use prices that apply from ${niceDate(M.price_dates.announced)}, and assume each model writes as much and searches as often as the workhorse models did in our pilot. Fees only; no staff time.`,
-        go: ["cost", "Explore the cost by tier and company", { tier }],
+        why: `These use prices that apply from ${niceDate(M.price_dates.announced)}${id === "cost_pilot" ? ". They rest on what these models read, wrote, and searched across the 144 questions of our pilot" : ". They rest on what each model read, wrote, and searched in a test of only 12 questions, so they are rough"}. Fees only; no staff time.`,
+        go: ["cost", "Explore the cost by model and company", { pick: { ...preset.pick } }],
       };
     }
     if (id.startsWith("thin_")) {
@@ -1055,8 +1100,8 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
   }
 
   // ==== Cost and precision ====================================================
-  const tierWords = (tier) => TIER[tier].label.toLowerCase();
-  function costAxis(m) { return cost(m, S.tier, S.date, [...S.prov]).total; }
+  const pickWords = () => (presetOf(S.pick) || { words: "models you picked" }).words;
+  function costAxis(m) { return cost(m, S.pick, S.date, [...S.prov]).total; }
   function dollarsShort(v) { return v >= 10000 ? `$${Math.round(v / 1000)}k` : v >= 1000 ? `$${(v / 1000).toFixed(1).replace(/\.0$/, "")}k` : `$${Math.round(v)}`; }
   // Shared frame of the cost charts: axes, grid, and the 3 / 5 / 7 guides.
   function costFrame(box, H, mg, yDomain, yFormat, label) {
@@ -1110,7 +1155,7 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
     const f = costFrame(box, H, mg, [0, top], (t) => `±${t}%`, "Margin of error of four national estimates against the cost of the audit");
     const { root, x, y, xs, ms, W } = f;
     root.appendChild(svg("text", { x: 4, y: 12, class: "t-muted" }, "Margin of error, as a share of the true figure"));
-    root.appendChild(svg("text", { x: (mg.l + W - mg.r) / 2, y: H - 6, "text-anchor": "middle", class: "t-muted" }, `Estimated fees, ${tierWords(S.tier)} models`));
+    root.appendChild(svg("text", { x: (mg.l + W - mg.r) / 2, y: H - 6, "text-anchor": "middle", class: "t-muted" }, `Estimated fees, ${pickWords()}`));
     const line = d3.line().x((d, i) => x(xs[i])).y((d) => y(d * 100));
     const dots = {};
     // Direct labels at the right end, spread so they do not overlap.
@@ -1178,37 +1223,107 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
       box.appendChild(root);
     });
   }
+  // The models a company's row of the bill shows, by column: one per lineup
+  // position, then its pilot model if that is outside the lineup.
+  const EXTRA = Object.fromEntries(ALL_PROVIDERS.map((p) => [p, M.models.find((x) => x.provider === p && x.position == null)]));
+  const HAS_EXTRA = ALL_PROVIDERS.some((p) => EXTRA[p]);
   function drawCostTable() {
     const m = S.m, i = mIndex(m);
     $("#cost-line").innerHTML = `<b>${m}</b> per size group = <b>${fmt.int(D.sizes.n_cities[i])}</b> cities = <b>${fmt.int(D.sizes.n_queries[i])}</b> questions per model${m === HEAD ? ` ${proposedTag}` : ""}`;
-    const biggest = d3.max(M.providers, (p) => cost(m, "most_powerful", S.date, [p.id]).total);
-    const cell = (c, model, tier) => `<td class="${tier === S.tier ? "sel" : ""}"><span class="amt">${money(c.total)}</span>${model ? `<small>${esc(model)}</small>` : ""}
-      <div class="split" style="width:${Math.max(4, (c.total / biggest) * 100)}%" title="Words: ${money(c.token)}; web searches: ${money(c.search)}"><i class="tok" style="flex:${c.token}"></i><i class="sea" style="flex:${c.search}"></i></div>
-      <small>${pct(c.search / c.total)} is search fees</small></td>`;
-    const body = M.providers.map((p) => `<tr class="${S.prov.has(p.id) ? "" : "off"}"><td>${esc(p.label)}</td>${M.tiers.map((t) => cell(cost(m, t.id, S.date, [p.id]), D.costs[S.date][p.id][t.id].model, t.id)).join("")}</tr>`).join("");
-    const foot = S.prov.size ? `<tr><td>Total, ${S.prov.size === ALL_PROVIDERS.length ? "all three companies" : "ticked companies"}</td>${M.tiers.map((t) => `<td class="${t.id === S.tier ? "sel" : ""}">${money(cost(m, t.id, S.date, [...S.prov]).total)}</td>`).join("")}</tr>` : "";
-    $("#cost-table").innerHTML = `<thead><tr><th scope="col">Company</th>${M.tiers.map((t) => `<th scope="col" class="${t.id === S.tier ? "sel" : ""}">${t.label}</th>`).join("")}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>`;
+    const one = (x) => { const c = D.costs[S.date][x.id]; return { token: c.token[i], search: c.search[i], total: c.token[i] + c.search[i] }; };
+    const biggest = d3.max(M.models, (x) => one(x).total);
+    const cell = (x) => {
+      if (!x) return '<td class="none">–</td>';
+      const c = one(x), on = S.pick[x.provider] === x.id;
+      return `<td class="cell ${on ? "sel" : ""}" data-model="${esc(x.id)}" tabindex="0" role="button" aria-pressed="${on}"><span class="nm">${esc(x.name)}</span><span class="amt">${money(c.total)}</span>
+        <div class="split" style="width:${Math.max(6, (c.total / biggest) * 100)}%" title="Words: ${money(c.token)}; web searches: ${money(c.search)} (${pct(c.search / c.total)} of the cost)"><i class="tok" style="flex:${c.token}"></i><i class="sea" style="flex:${c.search}"></i></div>
+        <div class="badges">${badges(x)}</div></td>`;
+    };
+    const atPosition = (p, k) => M.models.find((x) => x.provider === p && x.position === k);
+    // Under each company's name: what its free plan includes, linked to the plan page.
+    const plan = (p) => {
+      const mine = M.models.filter((x) => x.provider === p);
+      const free = mine.filter((x) => x.free === "yes").map((x) => esc(x.name));
+      return `<small><a href="${esc(mine[0].free_source)}" target="_blank" rel="noopener noreferrer">Free plan</a>: ${free.length ? free.join(" and ") : "names no model"}</small>`;
+    };
+    const body = M.providers.map((p) => `<tr class="${S.prov.has(p.id) ? "" : "off"}"><td class="co">${esc(p.label)}${plan(p.id)}</td>${M.positions.map((k) => cell(atPosition(p.id, k.id))).join("")}${HAS_EXTRA ? cell(EXTRA[p.id]) : ""}</tr>`).join("");
+    $("#cost-table").innerHTML = `<thead><tr><th scope="col">Company</th>${M.positions.map((k) => `<th scope="col">${esc(k.label)}</th>`).join("")}${HAS_EXTRA ? '<th scope="col">Pilot only</th>' : ""}</tr></thead><tbody>${body}</tbody>`;
+    const whose = S.prov.size === ALL_PROVIDERS.length ? "all three companies" : S.prov.size ? "ticked companies" : "no company ticked";
+    $("#cost-total").innerHTML = `<span>Your pick, ${whose}, ${fmt.int(D.sizes.n_cities[i])} cities</span><b>${S.prov.size ? money(cost(m, S.pick, S.date, [...S.prov]).total) : "–"}</b>`;
+  }
+  // What the three picked models are: description, price, free plan, and a
+  // link to the company's page. Only the picked models are described.
+  function drawPickStrip() {
+    const iso = M.price_dates[S.date];
+    $("#pick-strip").innerHTML = M.providers.map((p) => {
+      const x = MODEL[S.pick[p.id]];
+      const r = priceOn(x.id, iso), later = priceOn(x.id, M.price_dates.announced);
+      const rise = later.input !== r.input || later.output !== r.output ? `; ${perMillion(later.input)} in, ${perMillion(later.output)} out from ${niceDate(later.effective_from)}` : "";
+      return `<section class="${S.prov.has(p.id) ? "" : "off"}">
+        <div><b>${esc(x.name)}</b> <span class="pos">${esc(positionLabel(x))}</span> ${badges(x)}</div>
+        <p>${esc(x.description)}</p>
+        <div>${perMillion(r.input)} in, ${perMillion(r.output)} out, per million tokens${rise}</div>
+        <p class="freenote">Cost based on ${fmt.int(x.n_tested)} test questions. Free plan: ${esc(x.free_note)}</p>
+        <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Model page ↗</a>
+      </section>`;
+    }).join("");
+  }
+  // The controls are rebuilt when the pick changes, so the buttons and the
+  // grid always show the same choice.
+  function drawCostControls() {
+    const controls = $("#cost-controls");
+    controls.replaceChildren();
+    const current = presetOf(S.pick);
+    controls.appendChild(control("Models", seg(PRESETS.map((x) => [x.id, x.label]), current ? current.id : null, (v) => setPick(PRESET[v].pick))));
+    controls.appendChild(control("Prices", seg([["current", `Today (${niceDate(M.price_dates.current)})`], ["announced", `From ${niceDate(M.price_dates.announced)}`]], S.date, (v) => { S.date = v; writeHash(); drawCost(); })));
+    const provBox = html("div", { class: "control" }, '<span class="lab">Companies</span>');
+    for (const p of M.providers) {
+      const label = html("label", { class: "chk" }, `<input type="checkbox" ${S.prov.has(p.id) ? "checked" : ""}> ${esc(p.label)}`);
+      $("input", label).addEventListener("change", (ev) => { ev.target.checked ? S.prov.add(p.id) : S.prov.delete(p.id); drawCost(); });
+      provBox.appendChild(label);
+    }
+    controls.appendChild(provBox);
+  }
+  function setPick(pick) {
+    S.pick = { ...pick };
+    writeHash();
+    drawCostControls();
+    drawCost();
   }
   function drawCost() {
     if (!$("#cp-chart")) return;
-    $("#cp-how").innerHTML = `<b>How to read this:</b> each line is one national estimate. Left to right, the sample grows from ${D.sizes.m[0]} to ${D.sizes.m[D.sizes.m.length - 1]} cities per size group and the bill rises. The lower a line, the less the estimate depends on luck. The dashed lines mark ${SIZES_AND} per size group: at ${HEAD}, the ${tierWords(S.tier)} models would cost about <b>${S.prov.size ? money(costAxis(HEAD)) : "–"}</b>. Every line flattens out, so each extra dollar buys less.`;
+    $("#cp-how").innerHTML = `<b>How to read this:</b> each line is one national estimate. Left to right, the sample grows from ${D.sizes.m[0]} to ${D.sizes.m[D.sizes.m.length - 1]} cities per size group and the bill rises. The lower a line, the less the estimate depends on luck. The dashed lines mark ${SIZES_AND} per size group: at ${HEAD}, the ${pickWords()} (${ALL_PROVIDERS.filter((p) => S.prov.has(p)).map((p) => esc(MODEL[S.pick[p]].name)).join(", ") || "no company ticked"}) would cost about <b>${S.prov.size ? money(costAxis(HEAD)) : "–"}</b>. Every line flattens out, so each extra dollar buys less.`;
     drawMargins();
     drawRanges();
     drawCostTable();
+    drawPickStrip();
   }
   function buildCost(panel) {
     const priceRows = D.prices.map((p) => {
       const when = p.effective_from ? `from ${niceDate(p.effective_from)}` : p.effective_through ? `through ${niceDate(p.effective_through)}` : "current";
-      return `<tr><td>${esc(PROVIDER[p.provider].label)}</td><td>${esc(TIER[p.tier].label)}</td><td class="mono">${esc(p.model)}</td><td class="n">$${p.input.toFixed(2)}</td><td class="n">$${p.output.toFixed(2)}</td><td class="n">$${p.search_fee.toFixed(2)} per 1,000 ${esc(p.search_fee_unit === "search" ? "searches" : p.search_fee_unit === "call" ? "search calls" : "search queries")}</td><td>${when}</td></tr>`;
+      return `<tr><td>${esc(PROVIDER[p.provider].label)}</td><td>${esc(positionLabel(MODEL[p.model]))}</td><td><a href="${esc(MODEL[p.model].url)}" target="_blank" rel="noopener noreferrer">${esc(MODEL[p.model].name)}</a><br><span class="mono">${esc(p.model)}</span></td><td class="n">$${p.input.toFixed(2)}</td><td class="n">$${p.output.toFixed(2)}</td><td class="n">$${p.search_fee.toFixed(2)} per 1,000 ${esc(p.search_fee_unit === "search" ? "searches" : p.search_fee_unit === "call" ? "search calls" : "search queries")}</td><td>${when}</td></tr>`;
     }).join("");
     panel.innerHTML = `
       <header>
         <div class="eyebrow">What more cities buy</div>
         <h1>Cost against precision</h1>
-        <p class="lede">A bigger sample gives steadier answers and a bigger bill. Pick the model tier to see the trade-off in dollars.</p>
+        <p class="lede">A bigger sample gives steadier answers and a bigger bill. Pick one model from each company to see the trade-off in dollars.</p>
       </header>
       <div class="card">
+        <h2>Pick one model from each company</h2>
+        <p class="how">Each company lists four flagship models, ranked here by list price from <b>${esc(M.positions[0].label.toLowerCase())}</b> to <b>${esc(M.positions[M.positions.length - 1].label.toLowerCase())}</b>. Click a cell to use that model. <span class="tag pilot">Used in pilot</span> marks the models tested on all 144 pilot questions (the rest were tested on 12); <span class="tag free">Free plan</span> marks the models in the company's free app.</p>
         <div class="controls" id="cost-controls"></div>
+        <div class="controls"><div class="control"><span class="lab">Cities per size group</span><input type="range" id="cost-m" min="${D.sizes.m[0]}" max="${D.sizes.m[D.sizes.m.length - 1]}" step="1" value="${S.m}" aria-label="Cities per size group"></div><span class="bigline" id="cost-line"></span></div>
+        <div class="table-wrap"><table class="costs" id="cost-table"></table></div>
+        <div class="key"><span><i style="background:var(--m-mid)"></i>Fees for words read and written</span><span><i style="background:var(--axis)"></i>Fees for web searches</span></div>
+        <div class="picktotal" id="cost-total"></div>
+        <div class="strip" id="pick-strip"></div>
+        <p class="caveat">Three cautions. First, every cost comes from what the model itself read, wrote, and searched in our tests, but most models were tested on only 12 questions (six about a city), so their costs are rough; a larger test could move them a good deal. Second, list price is a poor guide to cost: a model that searches and reads more costs more, whatever its price per token, so a cheaper model can cost more than a dearer one. Third, the models ran with each company's default settings.</p>
+        <p class="how">A position is a rank by list price within one company; it is not a rank by cost. Descriptions are our one-line summaries of each company's own. Free-plan availability is as of ${niceDate(M.model_info_retrieved)} and changes often.</p>
+        <details><summary>Show the prices used</summary><div class="table-wrap"><table class="data"><thead><tr><th>Company</th><th>Position</th><th>Model</th><th class="n">Input, per million tokens</th><th class="n">Output, per million tokens</th><th class="n">Web search</th><th>Applies</th></tr></thead><tbody>${priceRows}</tbody></table></div>
+        <p class="how">Standard rates, retrieved ${niceDate(M.price_dates.current)}. A token is about three-quarters of a word.</p></details>
+      </div>
+      <div class="card">
         <h2>How much the estimates depend on luck, against the cost</h2>
         <p class="how" id="cp-how"></p>
         <div class="chart" id="cp-chart"></div>
@@ -1218,26 +1333,18 @@ footer.foot { margin-top: 32px; font-size: 0.78rem; color: var(--muted); max-wid
         <p class="how"><b>How to read this:</b> the shaded band is where 9 out of 10 draws landed; the dashed line is the true figure for all cities. The band narrows as the sample (and the cost) grows. The thick bars mark ${SIZES_AND} per size group.</p>
         <div class="key"><span><i style="background:var(--e1);opacity:.35"></i>9 in 10 draws</span><span><i class="line"></i>Average of the draws</span><span><i class="dash"></i>True figure</span></div>
         <div class="multiples" id="cp-multiples"></div>
-      </div>
-      <div class="card">
-        <h2>The bill, by company and model tier</h2>
-        <div class="controls"><div class="control"><span class="lab">Cities per size group</span><input type="range" id="cost-m" min="${D.sizes.m[0]}" max="${D.sizes.m[D.sizes.m.length - 1]}" step="1" value="${S.m}" aria-label="Cities per size group"></div><span class="bigline" id="cost-line"></span></div>
-        <div class="key"><span><i style="background:var(--m-mid)"></i>Fees for words read and written</span><span><i style="background:var(--axis)"></i>Fees for web searches</span></div>
-        <div class="table-wrap"><table class="costs" id="cost-table"></table></div>
-        <p class="caveat">Two cautions. First, the pilot used the workhorse models, so the affordable and most powerful columns assume those models write as much and search as often; the most powerful estimate is the roughest. Second, Anthropic's most powerful model is priced as Claude Fable 5.2; Claude Opus 5.5 costs half as much per word.</p>
-        <details><summary>Show the prices used</summary><div class="table-wrap"><table class="data"><thead><tr><th>Company</th><th>Tier</th><th>Model</th><th class="n">Input, per million tokens</th><th class="n">Output, per million tokens</th><th class="n">Web search</th><th>Applies</th></tr></thead><tbody>${priceRows}</tbody></table></div>
-        <p class="how">Standard rates, retrieved ${niceDate(M.price_dates.current)}. A token is about three-quarters of a word.</p></details>
       </div>`;
-    const controls = $("#cost-controls", panel);
-    controls.appendChild(control("Model tier", seg(M.tiers.map((t) => [t.id, t.label]), S.tier, (v) => { S.tier = v; writeHash(); drawCost(); })));
-    controls.appendChild(control("Prices", seg([["current", `Today (${niceDate(M.price_dates.current)})`], ["announced", `From ${niceDate(M.price_dates.announced)}`]], S.date, (v) => { S.date = v; writeHash(); drawCost(); })));
-    const provBox = html("div", { class: "control" }, '<span class="lab">Companies</span>');
-    for (const p of M.providers) {
-      const label = html("label", { class: "chk" }, `<input type="checkbox" ${S.prov.has(p.id) ? "checked" : ""}> ${esc(p.label)}`);
-      $("input", label).addEventListener("change", (ev) => { ev.target.checked ? S.prov.add(p.id) : S.prov.delete(p.id); drawCost(); });
-      provBox.appendChild(label);
-    }
-    controls.appendChild(provBox);
+    drawCostControls();
+    // A click (or Enter) on a model's cell or card button puts it in the estimate.
+    const choose = (ev) => {
+      const el = ev.target.closest("[data-model]");
+      if (!el || (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ")) return;
+      ev.preventDefault();
+      const x = MODEL[el.dataset.model];
+      setPick({ ...S.pick, [x.provider]: x.id });
+    };
+    $("#cost-table", panel).addEventListener("click", choose);
+    $("#cost-table", panel).addEventListener("keydown", choose);
     $("#cost-m", panel).addEventListener("input", (ev) => { S.m = Number(ev.target.value); writeHash(); drawCostTable(); });
   }
 

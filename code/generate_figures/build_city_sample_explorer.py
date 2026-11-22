@@ -45,10 +45,20 @@ Notes:
       sample_coverage_bins.csv and sample_comparison_groups.csv, and checked
       against the row's count. Ties go to the first range in order.
 
-    Costs:
+    Costs and models:
     - audit_cost_estimates.csv labels its two price lists "current" and
       "announced" and gives the date each is in effect (priced_as_of); the
       page shows those dates.
+    - Each model's cost comes from its own test responses (see
+      code/analysis/estimate_audit_costs.py); the page shows how many.
+    - The page prices one model per company. Its ready-made choices are the
+      three models at each lineup position (a company's four flagship models
+      ranked by list price; see data/external/model_info/) and the three
+      models the pilot ran; the reader can also pick any model per company.
+      The page only adds up the costs of the models chosen.
+    - Each model's description, model page link, and free-plan availability
+      come from the newest model_info file, as do the lineup positions. The
+      script stops if a model with a cost has no row there, or the reverse.
 
     Page:
     - The template is code/generate_figures/templates/city-sample/
@@ -65,7 +75,10 @@ Input:
     - data/processed/census/stratified_sample_draws.csv (for the number of
       repeated draws)
     - data/processed/costs/audit_cost_estimates.csv
+    - data/processed/costs/pilot_cost_per_query.csv (for the number of test
+      responses behind each model's cost)
     - data/external/model_prices/model_prices_<date>.csv (newest)
+    - data/external/model_info/model_info_<date>.csv (newest)
     - data/processed/guttmacher/guttmacher_state_categories.csv
     - data/raw/census/boundaries/cb_2025_us_state_500k_<timestamp>.parquet
       (newest)
@@ -101,7 +114,7 @@ from toolkit.city_sampling import (
     SIZE_CLASSES,
     cell_sizes,
 )
-from toolkit.audit_design import N_FIXED_QUERIES, QUERIES_PER_CITY
+from toolkit.audit_design import LINEUP_POSITIONS, N_FIXED_QUERIES, QUERIES_PER_CITY
 from toolkit.page_templates import render_template
 from toolkit.state_policy import NEAR_MILES, load_state_policy
 from toolkit.utils import latest_download
@@ -112,7 +125,9 @@ os.chdir(Path(__file__).resolve().parent)
 # Paths
 CENSUS_DIR = Path("../../data/processed/census")
 COSTS_PATH = Path("../../data/processed/costs/audit_cost_estimates.csv")
+PER_QUERY_PATH = Path("../../data/processed/costs/pilot_cost_per_query.csv")
 PRICES_DIR = Path("../../data/external/model_prices")
+INFO_DIR = Path("../../data/external/model_info")
 GUTTMACHER_PATH = Path(
     "../../data/processed/guttmacher/guttmacher_state_categories.csv"
 )
@@ -134,11 +149,8 @@ PROVIDERS = [
     {"id": "openai", "label": "OpenAI (ChatGPT)"},
     {"id": "gemini", "label": "Google (Gemini)"},
 ]
-TIERS = [
-    {"id": "affordable", "label": "Affordable"},
-    {"id": "workhorse", "label": "Workhorse"},
-    {"id": "most_powerful", "label": "Most powerful"},
-]
+# Free-plan availability in the model_info file -> wording on the page.
+FREE_TIER_VALUES = {"yes", "no", "not_listed"}
 
 # Decision-table rows: statistic in sample_size_summary.csv -> id on the page.
 ROW_IDS = {
@@ -147,9 +159,13 @@ ROW_IDS = {
     "Medium cities": "n_medium",
     "Large cities": "n_large",
     "Queries sent to each model": "n_queries",
-    "Affordable models, all three providers": "cost_affordable",
-    "Workhorse models, all three providers": "cost_workhorse",
-    "Most powerful models, all three providers": "cost_most_powerful",
+    # The cost rows, as named by code/analysis/summarize_sample_sizes.py.
+    **{
+        f"{name} models (position {k} of {len(LINEUP_POSITIONS)}), "
+        "all three providers": f"cost_position_{k}"
+        for k, name in LINEUP_POSITIONS.items()
+    },
+    "Pilot models, all three providers": "cost_pilot",
     "Thinnest population range": "thin_population",
     "Thinnest density range": "thin_density",
     "Thinnest income range": "thin_income",
@@ -215,12 +231,14 @@ def load_tables():
     Returns
     -------
     dict
-        places, summary, bins, groups, precision, costs, prices
-        (pandas.DataFrame); policy (output of load_state_policy);
+        places, summary, bins, groups, precision, costs, prices, model_info,
+        per_query (pandas.DataFrame); policy (output of load_state_policy);
         price_dates (dict: "current" and "announced" -> ISO date);
-        n_draws (int); guttmacher_downloaded (str).
+        model_info_retrieved (str, ISO date); n_draws (int);
+        guttmacher_downloaded (str).
     """
     prices = pd.read_csv(latest_download(PRICES_DIR, "model_prices", ".csv"))
+    info_path = latest_download(INFO_DIR, "model_info", ".csv")
     guttmacher = pd.read_csv(GUTTMACHER_PATH)
     costs = pd.read_csv(COSTS_PATH)
     # The date each price list is in effect, as the cost script recorded it.
@@ -234,6 +252,10 @@ def load_tables():
         "precision": pd.read_csv(CENSUS_DIR / "sample_cost_precision.csv"),
         "costs": costs,
         "prices": prices,
+        "model_info": pd.read_csv(info_path),
+        "per_query": pd.read_csv(PER_QUERY_PATH),
+        # The retrieval date is the end of the file's name.
+        "model_info_retrieved": info_path.stem.split("_")[-1],
         "policy": load_state_policy(GUTTMACHER_PATH),
         "price_dates": {label: str(date) for label, date in dates.items()},
         "n_draws": pd.read_csv(
@@ -577,7 +599,7 @@ def precision_records(precision):
 
 def cost_records(costs):
     """
-    Return the cost estimates by price date, provider, tier, and sample size.
+    Return the cost estimates by price date, model, and sample size.
 
     Parameters
     ----------
@@ -589,8 +611,8 @@ def cost_records(costs):
     sizes : dict
         m, n_cities, and n_queries (lists; the same for every model).
     nested : dict
-        price_date -> provider -> tier -> {"model": str, "token": list,
-        "search": list}, dollars, aligned with sizes["m"].
+        price_date -> model -> {"token": list, "search": list}, dollars,
+        aligned with sizes["m"].
     """
     costs = costs.sort_values("m_per_cell")
     per_m = costs.drop_duplicates("m_per_cell")
@@ -600,13 +622,10 @@ def cost_records(costs):
         "n_queries": [int(n) for n in per_m["n_queries"]],
     }
     nested = {}
-    for (price_date, provider, tier), table in costs.groupby(
-        ["price_date", "provider", "tier"]
-    ):
+    for (price_date, model), table in costs.groupby(["price_date", "model"]):
         if list(table["m_per_cell"]) != sizes["m"]:
             raise ValueError("A model's cost is missing at some sample size")
-        nested.setdefault(price_date, {}).setdefault(provider, {})[tier] = {
-            "model": table["model"].iloc[0],
+        nested.setdefault(price_date, {})[model] = {
             "token": [round(float(cost), 2) for cost in table["token_cost"]],
             "search": [round(float(cost), 2) for cost in table["search_cost"]],
         }
@@ -625,14 +644,13 @@ def price_records(prices):
     Returns
     -------
     list of dict
-        One record per row of the file: provider, tier, model, effective_from,
+        One record per row of the file: provider, model, effective_from,
         effective_through, input, cached_input, output (dollars per million
         tokens), search_fee (dollars per 1,000), search_fee_unit.
     """
     return [
         {
             "provider": row.provider,
-            "tier": row.tier,
             "model": row.model,
             "effective_from": none_if_missing(row.effective_from),
             "effective_through": none_if_missing(row.effective_through),
@@ -643,6 +661,72 @@ def price_records(prices):
             "search_fee_unit": row.search_fee_unit,
         }
         for row in prices.itertuples()
+    ]
+
+
+def model_records(info, costs, per_query):
+    """
+    Return the facts about each model for the page.
+
+    Parameters
+    ----------
+    info : pandas.DataFrame
+        The model information file.
+    costs : pandas.DataFrame
+        audit_cost_estimates.csv.
+    per_query : pandas.DataFrame
+        pilot_cost_per_query.csv.
+
+    Returns
+    -------
+    list of dict
+        One record per model, in the file's order: id (the API model ID),
+        provider, name, position (lineup position, 1 to 4, or None outside
+        the flagship lineup), pilot (whether the pilot ran it), description,
+        url (the company's model page), free ("yes", "no", or "not_listed":
+        whether the company's free consumer plan includes it), free_note, and
+        free_source (the plan page), and n_tested (the number of test
+        responses its cost is based on).
+
+    Raises
+    ------
+    ValueError
+        If the file and the cost table list different models, disagree on a
+        model's lineup position or pilot flag, or the file has an unknown
+        free_tier value.
+    """
+    # The cost script wrote these columns from the same file; a difference
+    # means the cost table is out of date.
+    keys = ["provider", "model", "lineup_position", "in_pilot"]
+    priced = costs[keys].drop_duplicates().sort_values("model").reset_index(drop=True)
+    listed = info[keys].sort_values("model").reset_index(drop=True)
+    if not priced.astype({"lineup_position": "Int64"}).equals(
+        listed.astype({"lineup_position": "Int64"})
+    ):
+        raise ValueError(
+            "The model_info file and audit_cost_estimates.csv disagree; rerun "
+            "code/analysis/estimate_audit_costs.py"
+        )
+    if not set(info["free_tier"]) <= FREE_TIER_VALUES:
+        raise ValueError("Unknown free_tier value in the model_info file")
+    # The same responses are priced at each price date; count them once.
+    one_date = per_query[per_query["price_date"] == per_query["price_date"].iloc[0]]
+    n_tested = one_date.groupby("model")["n_responses"].sum()
+    return [
+        {
+            "id": row.model,
+            "provider": row.provider,
+            "name": row.display_name,
+            "position": None if pd.isna(row.lineup_position) else int(row.lineup_position),
+            "pilot": bool(row.in_pilot),
+            "description": row.description,
+            "url": row.model_page_url,
+            "free": row.free_tier,
+            "free_note": row.free_tier_note,
+            "free_source": row.free_tier_source_url,
+            "n_tested": int(n_tested[row.model]),
+        }
+        for row in info.itertuples()
     ]
 
 
@@ -661,7 +745,8 @@ def build_meta(t, cells):
     -------
     dict
         Seed, sizes, counts of eligible places, the size classes with their
-        bounds, the providers and tiers, and the price dates.
+        bounds, the providers, lineup positions, and models, and the price
+        and model-information dates.
     """
     lower = 1
     classes = []
@@ -689,8 +774,12 @@ def build_meta(t, cells):
         "fixed_queries": N_FIXED_QUERIES,
         "n_draws": int(t["n_draws"]),
         "providers": PROVIDERS,
-        "tiers": TIERS,
+        "positions": [
+            {"id": k, "label": name} for k, name in LINEUP_POSITIONS.items()
+        ],
+        "models": model_records(t["model_info"], t["costs"], t["per_query"]),
         "price_dates": t["price_dates"],
+        "model_info_retrieved": t["model_info_retrieved"],
         "guttmacher_downloaded": t["guttmacher_downloaded"],
     }
 
@@ -726,6 +815,11 @@ def write_report(data, size_mb):
         f"  National estimates: {len(data['precision'])}",
         f"  Sample sizes with a cost: {len(data['sizes']['m'])}",
         f"  Price rows: {len(data['prices'])}",
+        f"  Models: {len(data['meta']['models'])} "
+        f"({sum(m['position'] is not None for m in data['meta']['models'])} in the "
+        f"flagship lineups, {sum(m['pilot'] for m in data['meta']['models'])} run in "
+        f"the pilot, {sum(m['free'] == 'yes' for m in data['meta']['models'])} on a "
+        "free consumer plan)",
         "",
         f"Price dates: current = {data['meta']['price_dates']['current']}; "
         f"announced = {data['meta']['price_dates']['announced']}",
@@ -734,6 +828,8 @@ def write_report(data, size_mb):
         "  The number of cities at each compared size equals the decision table's.",
         "  Each thinnest range named on the page has the decision table's count.",
         "  Every model has a cost at every sample size.",
+        "  The model information file and the cost table list the same models, "
+        "positions, and pilot flags.",
     ]
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
     REPORT_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")

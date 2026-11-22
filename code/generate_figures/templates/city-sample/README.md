@@ -1,11 +1,11 @@
 # city-sample templates
 
 This directory contains the template of the city-sample explorer, [`results/figures/interactive/pilot-scenarios/city_sample_explorer.html`](../../../../results/figures/interactive/pilot-scenarios/city_sample_explorer.html).
-The page reads its data from `window.PAGE_DATA`, which the build script embeds; it filters, draws, and sums the costs of the companies the reader ticks, but computes no other result.
+The page reads its data from `window.PAGE_DATA`, which the build script embeds; it filters, draws, and sums the costs of the models and companies the reader picks, but computes no other result.
 
 ## Contents
 
-- [`explorer.html`](explorer.html): The explorer: six tabs (overview of the proposal; how the sample was drawn; the decision table for 3, 5, and 7 cities per state and size class, with an explanation of each row; maps of the three samples and a list of the cities; coverage of each variable and comparison group; and cost against precision by model tier, price date, and company).
+- [`explorer.html`](explorer.html): The explorer: six tabs (overview of the proposal; how the sample was drawn; the decision table for 3, 5, and 7 cities per state and size class, with an explanation of each row; maps of the three samples and a list of the cities; coverage of each variable and comparison group; and cost against precision for one model per company, picked in a grid of companies by lineup position that shows each model's cost and marks the pilot and free-plan models, with the description, price, and model page link of the three models picked).
 
 ## Other instructions
 
