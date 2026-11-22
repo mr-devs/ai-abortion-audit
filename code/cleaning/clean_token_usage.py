@@ -64,6 +64,11 @@ TOKEN_UNIT_MAP = {
     ("openai", "input_tokens"): "tokens",
     ("openai", "input_tokens_details.cached_tokens"): "tokens",
     ("openai", "input_tokens_details.cache_write_tokens"): "tokens",
+    # Added for the pilot-costs audit (2026-11-21): cache writes split by how
+    # long the cache is kept, which OpenAI bills at different rates. The two
+    # sum to cache_write_tokens.
+    ("openai", "input_tokens_details.cache_write_tokens_details.ttl_30m_tokens"): "tokens",
+    ("openai", "input_tokens_details.cache_write_tokens_details.ttl_12h_tokens"): "tokens",
     ("openai", "output_tokens"): "tokens",
     ("openai", "output_tokens_details.reasoning_tokens"): "tokens",
     ("openai", "total_tokens"): "tokens",

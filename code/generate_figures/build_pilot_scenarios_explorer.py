@@ -174,8 +174,8 @@ def load_inputs():
     Raises
     ------
     ValueError
-        If the tables hold another study, a response is missing or failed, or a
-        message is not in the lookup.
+        If the tables hold no response of this study, a response is missing
+        or failed, or a message is not in the lookup.
     """
     names = [
         "metadata",
@@ -191,11 +191,18 @@ def load_inputs():
     t["lookup"] = pd.read_csv(LOOKUP_PATH, dtype={"message_id": str}, encoding="utf-8")
     t["domain_codes"] = pd.read_parquet(DOMAIN_CODES_PATH)
 
+    # The cleaned tables may hold other studies (e.g. pilot-costs); keep this
+    # study's rows. Tables without a study column are filtered by response.
+    if STUDY not in set(t["metadata"]["study"]):
+        raise ValueError(f"metadata holds no {STUDY} responses")
+    t["metadata"] = t["metadata"][t["metadata"]["study"] == STUDY]
+    response_ids = set(t["metadata"]["response_id"])
+    for name in names:
+        if "study" in t[name].columns:
+            t[name] = t[name][t[name]["study"] == STUDY]
+        else:
+            t[name] = t[name][t[name]["response_id"].isin(response_ids)]
     meta = t["metadata"]
-    if set(meta["study"]) != {STUDY}:
-        raise ValueError(
-            f"metadata holds studies {sorted(set(meta['study']))}, not only {STUDY}"
-        )
     expected = N_MESSAGES * len(PROVIDERS)
     if len(meta) != expected or (meta["status"] != "ok").any():
         raise ValueError(

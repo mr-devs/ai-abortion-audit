@@ -1,42 +1,43 @@
 build_link_events.py report
 
-link_events rows: 22986
+link_events rows: 32024
 
 Rows by provider and channel:
 provider   channel      
 anthropic  bare_url            25
-           citation            22
-           md_link            101
-           named_site         334
-           search_result     6104
-gemini     citation          1590
-           md_link            789
-           named_site          85
-openai     citation          1285
-           find_in_page         1
-           md_link           1285
-           open_page           53
-           search_result    11312
+           citation            95
+           md_link            133
+           named_site         456
+           search_result     9315
+gemini     citation          3185
+           md_link            961
+           named_site         242
+openai     citation          1562
+           find_in_page         5
+           md_link           1568
+           named_site           3
+           open_page           69
+           search_result    14405
 
 Text links that duplicate a citation, by provider:
 provider
-openai    1285
+openai    1562
 
 Anthropic search results by search_caller:
 search_caller
-code_execution    6086
-direct              18
+code_execution    9119
+direct             196
 
 Distinct domains shown to the reader per response, by provider:
-           mean  median  n_with_none  n_responses
-provider                                         
-anthropic  2.90     2.0           14          144
-gemini     9.46    10.0            2          144
-openai     6.44     6.0            0          144
+            mean  median  n_with_none  n_responses
+provider                                          
+anthropic   3.17     2.0           18          192
+gemini     11.41    11.0            2          192
+openai      6.01     6.0            0          192
 
 Distinct domains shown to the reader across all responses:
 provider
-anthropic    116
-gemini       304
-openai       165
-all providers: 410
+anthropic    167
+gemini       484
+openai       194
+all providers: 603

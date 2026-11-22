@@ -1,16 +1,19 @@
 clean_metadata_text.py report
 
-metadata rows:      432
-response_text rows: 432
-audit_runs rows:    3
+metadata rows:      576
+response_text rows: 576
+audit_runs rows:    15
 
 Rows replaced by a later collect (failed pairs re-sent): 0
 
 Responses per provider and study (status counts):
 status                      ok
 provider  study               
-anthropic pilot-scenarios  144
-gemini    pilot-scenarios  144
-openai    pilot-scenarios  144
+anthropic pilot-costs       48
+          pilot-scenarios  144
+gemini    pilot-costs       48
+          pilot-scenarios  144
+openai    pilot-costs       48
+          pilot-scenarios  144
 
 Successful responses without text: 0

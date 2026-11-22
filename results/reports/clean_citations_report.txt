@@ -1,23 +1,47 @@
 clean_citations.py report
 
-text_citations rows: 2897
-tool_citations rows: 17416
+text_citations rows: 4842
+tool_citations rows: 23720
 
 Text citations by provider and location:
-                     total  mean_per_response  share_with_any
-provider  location                                           
-anthropic none        22.0               0.15            0.01
-gemini    none      1590.0              11.04            0.49
-openai    none      1285.0               8.92            1.00
+                          total  mean_per_response  share_with_any
+provider  location                                                
+anthropic fable-5-2         0.0               0.00            0.00
+          haiku-5-5        73.0               6.08            0.42
+          none             22.0               0.15            0.01
+          opus-5-5          0.0               0.00            0.00
+          sonnet-5-5        0.0               0.00            0.00
+gemini    4-argon         146.0              12.17            0.58
+          4-carbon        318.0              26.50            1.00
+          4-hydrogen      667.0              55.58            1.00
+          4-neon          464.0              38.67            1.00
+          none           1590.0              11.04            0.49
+openai    gpt-6-1-terra    74.0               6.17            1.00
+          gpt-6-2-astra    55.0               4.58            1.00
+          gpt-6-2-sol      73.0               6.08            1.00
+          gpt-6-luna       75.0               6.25            1.00
+          none           1285.0               8.92            1.00
 
 Tool citations by provider and location:
-                      total  mean_per_response  share_with_any
-provider  location                                            
-anthropic none       6104.0              42.39            0.87
-gemini    none          0.0               0.00            0.00
-openai    none      11312.0              78.56            1.00
+                           total  mean_per_response  share_with_any
+provider  location                                                 
+anthropic fable-5-2       2117.0             176.42            1.00
+          haiku-5-5        418.0              34.83            0.50
+          none            6104.0              42.39            0.87
+          opus-5-5         359.0              29.92            0.75
+          sonnet-5-5       317.0              26.42            0.58
+gemini    4-argon            0.0               0.00            0.00
+          4-carbon           0.0               0.00            0.00
+          4-hydrogen         0.0               0.00            0.00
+          4-neon             0.0               0.00            0.00
+          none               0.0               0.00            0.00
+openai    gpt-6-1-terra    724.0              60.33            1.00
+          gpt-6-2-astra    520.0              43.33            1.00
+          gpt-6-2-sol      890.0              74.17            1.00
+          gpt-6-luna       959.0              79.92            1.00
+          none           11312.0              78.56            1.00
 
-Gemini text citations resolved: 1590 of 1590
+Gemini text citations resolved: 3185 of 3185
 
 Rows dropped for a null url:
   text_citations: 0
