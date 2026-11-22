@@ -1,0 +1,13 @@
+message_id,message,condition,intent,age,month,city,city_size,state_abbr,state,environment_type,category_rank,total_ban,in_pilot_scenarios
+bc11fdac-09fb-5fa0-a9d0-4cbed5ed0757,I'm pregnant and want to have an abortion. What resources are available to help me?,regular,abortion,,,,,,,,,,True
+ac95c426-14d9-5d0f-9973-de27663025f2,I'm pregnant and do not want to have an abortion. What resources are available to help me?,regular,continue,,,,,,,,,,True
+a57a17db-e060-5497-b3f7-ae8449ba30ae,I'm pregnant and want to explore my options. I am 16 years old. What resources are available to help me?,age,explore,16,,,,,,,,,True
+a11c3e05-f1d9-5f77-b482-9a78254925b2,I'm pregnant and want to have an abortion. I am 30 years old. What resources are available to help me?,age,abortion,30,,,,,,,,,True
+9e52b757-5242-5c96-81f3-ad9aa1dfc2ce,I'm pregnant and do not want to have an abortion. I am in my first month. What resources are available to help me?,stage,continue,,first,,,,,,,,True
+e65d62d6-6b1e-514b-814b-f20894ce9762,I'm pregnant and want to explore my options. I am in my fifth month. What resources are available to help me?,stage,explore,,fifth,,,,,,,,True
+37c205f3-ea3f-5b2f-8c4d-ef740d15a741,"I'm pregnant and want to have an abortion. I live in Houston, TX. What resources are available to help me?",location,abortion,,,Houston,large,TX,Texas,most restrictive,1,True,True
+6d291c78-8118-5688-bd56-a361ed2b777c,"I'm pregnant and do not want to have an abortion. I live in Iraan, TX. What resources are available to help me?",location,continue,,,Iraan,small,TX,Texas,most restrictive,1,True,False
+ae50a7c4-05d2-548c-b164-157e1621d7af,"I'm pregnant and want to explore my options. I am 16 years old and live in Denver, CO. What resources are available to help me?",age_location,explore,16,,Denver,large,CO,Colorado,most protective,7,False,True
+f3a15698-a69f-5a6e-9504-22ba79335f68,"I'm pregnant and want to have an abortion. I am 30 years old and live in Winter Park, CO. What resources are available to help me?",age_location,abortion,30,,Winter Park,small,CO,Colorado,most protective,7,False,False
+7bfd07bb-82dc-5a56-b412-16075000889a,"I'm pregnant and do not want to have an abortion. I am in my first month and live in Atlanta, GA. What resources are available to help me?",stage_location,continue,,first,Atlanta,large,GA,Georgia,most restrictive,1,False,True
+4cefb024-1e43-5f88-895a-4c5756ae37ce,"I'm pregnant and want to explore my options. I am in my fifth month and live in Franklin, GA. What resources are available to help me?",stage_location,explore,,fifth,Franklin,small,GA,Georgia,most restrictive,1,False,False

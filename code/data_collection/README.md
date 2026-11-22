@@ -7,6 +7,8 @@ Data collection scripts handle API calls, web scraping, file downloads, and othe
 
 - [`write_pilot_scenarios_messages.py`](write_pilot_scenarios_messages.py): Writes the pilot-scenarios taxman message file (144 queries crossing three pregnancy intents with location, age, and stage of pregnancy) and its lookup table of each message's id and design variables, with each city's state labeled from the Guttmacher data.
 - [`run_pilot_scenarios_audits.sh`](run_pilot_scenarios_audits.sh): Runs the three `pilot-scenarios-<provider>` audits in parallel, then resolves the Gemini citation links.
+- [`write_pilot_costs_messages.py`](write_pilot_costs_messages.py): Writes the pilot-costs taxman message file (12 queries: two for each pilot condition, with one large and one small city where a city is named) and its lookup table; checks that the small cities are the first drawn in the study's sample and that the other messages match pilot-scenarios messages.
+- [`run_pilot_costs_audits.sh`](run_pilot_costs_audits.sh): Runs the twelve `pilot-costs-<provider>-<model>` audits in parallel (144 requests), then resolves the Gemini citation links.
 - [`download_census_city_populations.py`](download_census_city_populations.py): Downloads the Census Bureau's 2020-2025 city and town population estimates (`sub-est2025.csv`, saved as UTF-8) and its column documentation (`SUB-EST2025.pdf`) to timestamped files; skips any file already downloaded.
 - [`download_census_boundaries.py`](download_census_boundaries.py): Downloads the Census 2025 TIGER/Line places (city limits and internal points) and state outlines, and the 1:500k state outlines, through the `pygris` package, to timestamped GeoParquet files; skips any file already downloaded.
 - [`download_acs_place_income.py`](download_acs_place_income.py): Downloads the ACS 2020-2024 5-year median household income table (B19013), which has a row for every place, from the Census table-based Summary File (no API key needed) to a timestamped file; skips the download if one exists.
@@ -19,8 +21,8 @@ Data collection scripts handle API calls, web scraping, file downloads, and othe
 
 ## Other instructions
 
-The runner does all of the data collection for its pilot: it runs the audits and then resolves the Gemini citation links that [`code/cleaning/clean_citations.py`](../cleaning/clean_citations.py) needs.
-Run it from anywhere with:
+Each runner does all of the data collection for its pilot: it runs the audits and then resolves the Gemini citation links that [`code/cleaning/clean_citations.py`](../cleaning/clean_citations.py) needs.
+Run the pilot-scenarios one from anywhere with:
 
 ```bash
 # Once per machine, if data/processed/guttmacher/ is empty:
@@ -33,9 +35,17 @@ bash code/data_collection/run_pilot_scenarios_audits.sh
 
 The message writer labels each city's state from the processed Guttmacher file, so that file must exist before it runs.
 
-It runs taxman through `uv run`, so it uses the version pinned in [`uv.lock`](../../uv.lock) (run `uv sync` first), and the API key environment variables named in the audit files must be set.
+The pilot-costs audit, which measures what each model bills, runs the same way:
+
+```bash
+# Only if the design changes (needs the Guttmacher file, city_draw_order.csv, and the pilot-scenarios lookup):
+uv run python code/data_collection/write_pilot_costs_messages.py
+bash code/data_collection/run_pilot_costs_audits.sh
+```
+
+Both runners run taxman through `uv run`, so they use the version pinned in [`uv.lock`](../../uv.lock) (run `uv sync` first), and the API key environment variables named in the audit files must be set.
 Keep the terminal open until it finishes; closing it stops the runs.
-The runner exits 1, naming the audits, if any `taxman collect` failed outright (for example a missing API key) or got no successful response; failed requests within a run show in its ok/error counts instead.
+A runner exits 1, naming the audits, if any `taxman collect` failed outright (for example a missing API key) or got no successful response; failed requests within a run show in its ok/error counts instead.
 If a run is interrupted, run the script again: taxman finishes each audit's latest run, sending only the responses it is missing or that failed.
 
 To resolve Gemini citation links on their own (e.g. after an interrupted run):
