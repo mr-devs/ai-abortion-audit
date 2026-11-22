@@ -54,8 +54,13 @@ Notes:
     - The page prices one model per company. Its ready-made choices are the
       three models at each lineup position (a company's four flagship models
       ranked by list price; see data/external/model_info/) and the three
-      models the pilot ran; the reader can also pick any model per company.
-      The page only adds up the costs of the models chosen.
+      free-plan models; the reader can also pick any model per company. The
+      page only adds up the costs of the models chosen.
+    - The page shows the flagship lineups only. The pilot-scenarios models
+      outside them (gpt-6.1-sol and gemini-3.8-flash) are left off the page,
+      with their costs, their prices, and the decision table's "Pilot
+      models" row (PILOT_ROW), so that every model on the page is one of a
+      company's four current models. They remain in the cost tables.
     - Each model's description, model page link, and free-plan availability
       come from the newest model_info file, as do the lineup positions. The
       script stops if a model with a cost has no row there, or the reverse.
@@ -114,7 +119,12 @@ from toolkit.city_sampling import (
     SIZE_CLASSES,
     cell_sizes,
 )
-from toolkit.audit_design import LINEUP_POSITIONS, N_FIXED_QUERIES, QUERIES_PER_CITY
+from toolkit.audit_design import (
+    CITY_QUERIES,
+    LINEUP_POSITIONS,
+    N_FIXED_QUERIES,
+    QUERIES_PER_CITY,
+)
 from toolkit.page_templates import render_template
 from toolkit.state_policy import NEAR_MILES, load_state_policy
 from toolkit.utils import latest_download
@@ -144,10 +154,14 @@ SIMPLIFY_DEGREES = 0.03
 MIN_PART_SQ_DEGREES = 0.01
 COORD_DECIMALS = 2
 
+# search_pages_billed: whether the provider reports, and bills, the web pages
+# a search returns as input tokens. Google does not: its usage records hold
+# only the prompt (see code/analysis/estimate_audit_costs.py), so its input
+# tokens say nothing about how much its models read.
 PROVIDERS = [
-    {"id": "anthropic", "label": "Anthropic (Claude)"},
-    {"id": "openai", "label": "OpenAI (ChatGPT)"},
-    {"id": "gemini", "label": "Google (Gemini)"},
+    {"id": "anthropic", "label": "Anthropic (Claude)", "search_pages_billed": True},
+    {"id": "openai", "label": "OpenAI (ChatGPT)", "search_pages_billed": True},
+    {"id": "gemini", "label": "Google (Gemini)", "search_pages_billed": False},
 ]
 # Free-plan availability in the model_info file -> wording on the page.
 FREE_TIER_VALUES = {"yes", "no", "not_listed"}
@@ -165,7 +179,6 @@ ROW_IDS = {
         "all three providers": f"cost_position_{k}"
         for k, name in LINEUP_POSITIONS.items()
     },
-    "Pilot models, all three providers": "cost_pilot",
     "Thinnest population range": "thin_population",
     "Thinnest density range": "thin_density",
     "Thinnest income range": "thin_income",
@@ -182,6 +195,8 @@ ROW_IDS = {
         "prec_border"
     ),
 }
+# Decision-table row left off the page (see Notes).
+PILOT_ROW = "Pilot models, all three providers"
 # Rows whose count is the fewest cities in any range of a variable.
 THIN_RANGE_ROWS = {
     "thin_population": "population",
@@ -488,6 +503,8 @@ def decision_rows(summary, thinnest):
     for (section, statistic), table in summary.sort_values("row_order").groupby(
         ["section", "statistic"], sort=False
     ):
+        if statistic == PILOT_ROW:
+            continue
         if statistic not in ROW_IDS:
             raise ValueError(f"No page id for decision-table row: {statistic}")
         table = table.set_index("m_per_cell")
@@ -680,13 +697,16 @@ def model_records(info, costs, per_query):
     Returns
     -------
     list of dict
-        One record per model, in the file's order: id (the API model ID),
-        provider, name, position (lineup position, 1 to 4, or None outside
-        the flagship lineup), pilot (whether the pilot ran it), description,
+        One record per flagship model, in the file's order: id (the API model
+        ID), provider, name, position (lineup position, 1 to 4), pilot
+        (whether the pilot-scenarios audit ran it), description,
         url (the company's model page), free ("yes", "no", or "not_listed":
         whether the company's free consumer plan includes it), free_note, and
-        free_source (the plan page), and n_tested (the number of test
-        responses its cost is based on).
+        free_source (the plan page), n_tested (the number of test
+        responses its cost is based on), effort (its default reasoning level,
+        the one our tests ran at, or None if unknown), and usage (what the model read,
+        wrote, and searched for one question about a city, on average; see
+        usage_per_city_question).
 
     Raises
     ------
@@ -712,12 +732,13 @@ def model_records(info, costs, per_query):
     # The same responses are priced at each price date; count them once.
     one_date = per_query[per_query["price_date"] == per_query["price_date"].iloc[0]]
     n_tested = one_date.groupby("model")["n_responses"].sum()
+    usage = usage_per_city_question(one_date)
     return [
         {
             "id": row.model,
             "provider": row.provider,
             "name": row.display_name,
-            "position": None if pd.isna(row.lineup_position) else int(row.lineup_position),
+            "position": int(row.lineup_position),
             "pilot": bool(row.in_pilot),
             "description": row.description,
             "url": row.model_page_url,
@@ -725,9 +746,60 @@ def model_records(info, costs, per_query):
             "free_note": row.free_tier_note,
             "free_source": row.free_tier_source_url,
             "n_tested": int(n_tested[row.model]),
+            # The reasoning level used when a request sets none; None if unknown.
+            "effort": none_if_missing(row.default_effort),
+            "usage": usage[row.model],
         }
         for row in info.itertuples()
+        # The page shows the flagship lineups only (see Notes).
+        if not pd.isna(row.lineup_position)
     ]
+
+
+def usage_per_city_question(per_query):
+    """
+    Return what each model read, wrote, and searched for one question about
+    a city, on average.
+
+    The average is over the questions one city gets (CITY_QUERIES): each
+    condition's mean is weighted by how many of the city's questions are of
+    that condition, as in the cost of one city.
+
+    Parameters
+    ----------
+    per_query : pandas.DataFrame
+        pilot_cost_per_query.csv, for one price date.
+
+    Returns
+    -------
+    dict
+        model -> {"read": input tokens billed (input, cached, and
+        cache-write; for Google this is the prompt only, as it does not
+        report the pages its searches return),
+        "answer": tokens written as the answer, "thinking": tokens spent
+        thinking, "searches": web searches}, each a mean per question;
+        tokens are rounded to whole tokens and searches to one decimal.
+    """
+    rows = per_query[per_query["condition"].isin(CITY_QUERIES)].copy()
+    rows["weight"] = rows["condition"].map(CITY_QUERIES) / QUERIES_PER_CITY
+    rows["read"] = (
+        rows["mean_input_tokens"]
+        + rows["mean_cached_tokens"]
+        + rows["mean_cache_write_tokens"]
+    )
+    rows["answer"] = rows["mean_output_tokens"] - rows["mean_thinking_tokens"]
+    usage = {}
+    for model, table in rows.groupby("model"):
+        if len(table) != len(CITY_QUERIES):
+            raise ValueError(f"{model} lacks a condition that names a city")
+        mean = lambda column: float((table[column] * table["weight"]).sum())
+        usage[model] = {
+            "read": round(mean("read")),
+            "answer": round(mean("answer")),
+            "thinking": round(mean("mean_thinking_tokens")),
+            "searches": round(mean("mean_searches"), 1),
+        }
+    return usage
 
 
 def build_meta(t, cells):
@@ -842,7 +914,9 @@ def main():
     t = load_tables()
     cities, cells = build_cities(t["places"], t["summary"])
     bin_records, group_records = coverage_records(t["bins"], t["groups"])
-    sizes, costs = cost_records(t["costs"])
+    # Costs and prices of the flagship models only (see Notes).
+    flagship = set(t["model_info"].dropna(subset=["lineup_position"])["model"])
+    sizes, costs = cost_records(t["costs"][t["costs"]["model"].isin(flagship)])
     data = {
         "meta": build_meta(t, cells),
         "states": state_outlines(t["policy"], cells),
@@ -855,7 +929,7 @@ def main():
         "precision": precision_records(t["precision"]),
         "sizes": sizes,
         "costs": costs,
-        "prices": price_records(t["prices"]),
+        "prices": price_records(t["prices"][t["prices"]["model"].isin(flagship)]),
     }
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)

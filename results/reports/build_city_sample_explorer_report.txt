@@ -1,6 +1,6 @@
 build_city_sample_explorer.py report
 
-Page: city_sample_explorer.html (0.62 MB)
+Page: city_sample_explorer.html (0.63 MB)
 
 Records embedded:
   State outlines: 50
@@ -8,13 +8,13 @@ Records embedded:
     in the sample of 3 per state and size class: 416
     in the sample of 5 per state and size class: 675
     in the sample of 7 per state and size class: 924
-  Decision-table rows: 23
+  Decision-table rows: 22
   Coverage ranges: 78
   Comparison groups: 30
   National estimates: 4
   Sample sizes with a cost: 20
-  Price rows: 17
-  Models: 14 (12 in the flagship lineups, 3 run in the pilot, 4 on a free consumer plan)
+  Price rows: 14
+  Models: 12 (12 in the flagship lineups, 1 run in the pilot, 4 on a free consumer plan)
 
 Price dates: current = 2026-11-21; announced = 2027-01-01
 

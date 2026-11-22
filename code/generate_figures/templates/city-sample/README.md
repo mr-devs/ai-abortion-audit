@@ -5,7 +5,7 @@ The page reads its data from `window.PAGE_DATA`, which the build script embeds; 
 
 ## Contents
 
-- [`explorer.html`](explorer.html): The explorer: six tabs (overview of the proposal; how the sample was drawn; the decision table for 3, 5, and 7 cities per state and size class, with an explanation of each row; maps of the three samples and a list of the cities; coverage of each variable and comparison group; and cost against precision for one model per company, picked in a grid of companies by lineup position that shows each model's cost and marks the pilot and free-plan models, with the description, price, and model page link of the three models picked).
+- [`explorer.html`](explorer.html): The explorer: six tabs (overview of the proposal; how the sample was drawn; the decision table for 3, 5, and 7 cities per state and size class, with an explanation of each row; maps of the three samples and a list of the cities; coverage of each variable and comparison group; and cost against precision for one model per company, picked in a grid of companies by lineup position that shows each flagship model's cost and marks the free-plan models (the pick the page opens with), with the description, price, and model page link of the three models picked, and a bar table of each model's default reasoning level and what it was billed for, for one question about a city: input tokens, tokens written, and web searches).
 
 ## Other instructions
 
