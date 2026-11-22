@@ -1,18 +1,25 @@
 """
 Purpose:
     Draw the figure of the estimated API cost of the full audit: how the cost
-    grows with the number of cities sampled, for each provider and model tier.
+    grows with the number of cities sampled, for each provider and each
+    position in its lineup of flagship models.
 
 Notes:
     The figure, audit_cost_estimates.png, has two rows.
 
+    Models are grouped by lineup position: a provider's four current
+    flagship models ranked by list price, 1 (top) to 4 (entry), so each
+    position holds one model per provider (see data/external/model_info/).
+    Positions are ranks within a provider, not price bands. The pilot models
+    outside the flagship lineups are not drawn.
+
     Top row (how cost changes with the sample size):
-    - One panel per model tier. The x-axis is the number of cities drawn per
-      state and size class (m); the number of cities this gives is printed
-      under selected values. Each panel stacks the three providers, so the
-      top of the stack is the cost of running all three providers' model of
-      that tier. The three panels share one y-axis, so the tiers can be
-      compared directly.
+    - One panel per lineup position. The x-axis is the number of cities drawn
+      per state and size class (m); the number of cities this gives is
+      printed under selected values. Each panel stacks the three providers,
+      so the top of the stack is the cost of running all three providers'
+      model at that position. The panels share one y-axis, so the positions
+      can be compared directly.
     - Cost grows in a straight line with the number of cities: every city
       adds the same 15 queries. The line bends slightly against m because
       some states run out of cities in a size class.
@@ -21,13 +28,12 @@ Notes:
 
     Bottom row (the sample sizes under consideration):
     - A table for each sample size, with one row
-      per provider (and a row for all three) and one column per tier. Cells
-      are shaded by cost, on a logarithmic scale, as costs span a factor of
-      about 30.
-    - Right: for each provider and tier, the cost of one city split into
-      token charges and web search fees. Search fees are a fixed price per
-      search, whatever the model, so they are most of the cost of the
-      affordable models.
+      per provider (and a row for all three) and one column per lineup
+      position. Cells are shaded by cost, on a logarithmic scale, as costs
+      span a wide range.
+    - Right: for each model, the cost of one city split into token charges
+      and web search fees. Search fees are a fixed price per search, whatever
+      the model, so they are most of the cost of the entry models.
 
     Prices:
     - The figure uses the "announced" prices (PRICE_DATE): the rates that
@@ -62,6 +68,7 @@ import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap, LogNorm
 from matplotlib.ticker import FuncFormatter
 
+from toolkit.audit_design import LINEUP_POSITIONS
 from toolkit.city_sampling import COMPARED_SIZES
 
 os.chdir(Path(__file__).resolve().parent)
@@ -77,11 +84,9 @@ X_TICKS = sorted({1, 10, 15, 20, *COMPARED_SIZES})
 PROVIDERS = ["anthropic", "openai", "gemini"]  # stacked bottom to top
 PROVIDER_LABELS = {"anthropic": "Anthropic", "openai": "OpenAI", "gemini": "Google"}
 PROVIDER_COLORS = {"anthropic": "#eb6834", "openai": "#1baf7a", "gemini": "#2a78d6"}
-TIERS = ["affordable", "workhorse", "most_powerful"]
-TIER_LABELS = {
-    "affordable": "Affordable",
-    "workhorse": "Workhorse",
-    "most_powerful": "Most powerful",
+POSITIONS = list(LINEUP_POSITIONS)  # 1 (top) to 4 (entry)
+POSITION_LABELS = {
+    k: f"{name} (position {k})" for k, name in LINEUP_POSITIONS.items()
 }
 PART_COLORS = {"token_cost": "#6250d6", "search_cost": "#eda100"}
 PART_LABELS = {"token_cost": "Tokens", "search_cost": "Web search fees"}
@@ -135,30 +140,31 @@ def dollars(value, _position=None):
     return f"${value:,.0f}"
 
 
-def model_names(costs, tier):
+def model_names(costs, position):
     """
-    Return the three model names of a tier, in provider order.
+    Return the three model names of a lineup position, in provider order.
 
     Parameters
     ----------
     costs : pandas.DataFrame
         The audit cost table.
-    tier : str
-        The tier.
+    position : int
+        The lineup position.
 
     Returns
     -------
     str
-        The model IDs joined by commas.
+        The model IDs, one per line.
     """
-    models = costs[costs["tier"] == tier].drop_duplicates("provider")
+    models = costs[costs["lineup_position"] == position].drop_duplicates("provider")
     models = models.set_index("provider")["model"]
-    return ", ".join(models[provider] for provider in PROVIDERS)
+    return "\n".join(models[provider] for provider in PROVIDERS)
 
 
-def plot_tier_panel(ax, costs, tier):
+def plot_position_panel(ax, costs, position):
     """
-    Draw one tier's cost against the sample size, stacked by provider.
+    Draw one lineup position's cost against the sample size, stacked by
+    provider.
 
     Parameters
     ----------
@@ -166,10 +172,10 @@ def plot_tier_panel(ax, costs, tier):
         The panel to draw on.
     costs : pandas.DataFrame
         The audit cost table, for one price date.
-    tier : str
-        The tier to draw.
+    position : int
+        The lineup position to draw.
     """
-    wide = costs[costs["tier"] == tier].pivot(
+    wide = costs[costs["lineup_position"] == position].pivot(
         index="m_per_cell", columns="provider", values="total_cost"
     )[PROVIDERS]
     ax.stackplot(
@@ -184,17 +190,22 @@ def plot_tier_panel(ax, costs, tier):
     for m in HIGHLIGHT_M:
         ax.axvline(m, color=TEXT_COLOR, linewidth=0.9, linestyle=":")
     # Print the all-providers total at each highlighted sample size.
-    ax.annotate(
-        "\n".join(f"m = {m}: {dollars(total[m])}" for m in HIGHLIGHT_M),
-        # Point at the largest highlighted size, with the text to its right,
-        # clear of the dotted lines.
-        xy=(HIGHLIGHT_M[-1], total[HIGHLIGHT_M[-1]]),
-        xytext=(HIGHLIGHT_M[-1] + 1.2, total.max() * 0.62 + 6500),
+    # In the top-left corner, clear of the stack, which rises to the right.
+    ax.text(
+        0.04,
+        0.96,
+        "All three providers\n"
+        + "\n".join(f"m = {m}: {dollars(total[m])}" for m in HIGHLIGHT_M),
+        transform=ax.transAxes,
+        va="top",
         fontsize=8.5,
         fontweight="bold",
-        arrowprops={"arrowstyle": "-", "color": TEXT_COLOR, "linewidth": 0.7},
+        bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 2},
     )
-    ax.set_title(f"{TIER_LABELS[tier]}\n{model_names(costs, tier)}", fontsize=9.5)
+    ax.set_title(
+        f"{POSITION_LABELS[position]}\n{model_names(costs, position)}",
+        fontsize=9,
+    )
 
     n_cities = costs.drop_duplicates("m_per_cell").set_index("m_per_cell")["n_cities"]
     ax.set_xticks(X_TICKS)
@@ -206,7 +217,8 @@ def plot_tier_panel(ax, costs, tier):
 
 def plot_cost_table(ax, costs, m, color_range):
     """
-    Draw the table of costs by provider and tier for one sample size.
+    Draw the table of costs by provider and lineup position for one sample
+    size.
 
     Parameters
     ----------
@@ -220,8 +232,8 @@ def plot_cost_table(ax, costs, m, color_range):
         (lowest, highest) cost of the shared color scale.
     """
     rows = costs[costs["m_per_cell"] == m]
-    table = rows.pivot(index="provider", columns="tier", values="total_cost")
-    table = table.reindex(index=PROVIDERS, columns=TIERS)
+    table = rows.pivot(index="provider", columns="lineup_position", values="total_cost")
+    table = table.reindex(index=PROVIDERS, columns=POSITIONS)
     table.loc["all"] = table.sum()
 
     norm = LogNorm(vmin=color_range[0], vmax=color_range[1])
@@ -235,14 +247,14 @@ def plot_cost_table(ax, costs, m, color_range):
                 dollars(value),
                 ha="center",
                 va="center",
-                fontsize=10.5,
+                fontsize=9.5,
                 fontweight="bold" if row == table.shape[0] - 1 else "normal",
                 color="white" if norm(value) > DARK_CELL_FROM else TEXT_COLOR,
             )
     # A white rule sets the "all three" row apart from the providers.
     ax.axhline(len(PROVIDERS) - 0.5, color="white", linewidth=3)
-    ax.set_xticks(range(len(TIERS)))
-    ax.set_xticklabels([TIER_LABELS[tier] for tier in TIERS])
+    ax.set_xticks(range(len(POSITIONS)))
+    ax.set_xticklabels([LINEUP_POSITIONS[k] for k in POSITIONS])
     ax.set_yticks(range(len(PROVIDERS) + 1))
     ax.set_yticklabels(
         [PROVIDER_LABELS[provider] for provider in PROVIDERS] + ["All three"]
@@ -273,12 +285,14 @@ def plot_cost_parts(ax, costs):
     """
     # The split is per city, so any one sample size gives it; the queries
     # sent once are a negligible share.
-    rows = costs[costs["m_per_cell"] == HIGHLIGHT_M[0]].set_index(["tier", "provider"])
+    rows = costs[costs["m_per_cell"] == HIGHLIGHT_M[0]].set_index(
+        ["lineup_position", "provider"]
+    )
     labels, positions = [], []
     position = 0
-    for tier in TIERS:
+    for lineup_position in POSITIONS:
         for provider in PROVIDERS:
-            row = rows.loc[(tier, provider)]
+            row = rows.loc[(lineup_position, provider)]
             scale = row["cost_per_city"] / row["total_cost"]
             left = 0
             for part in PART_COLORS:
@@ -295,12 +309,12 @@ def plot_cost_parts(ax, costs):
                 )
                 left += width
             ax.text(left + 0.08, position, f"${left:.2f}", va="center", fontsize=8)
-            labels.append(f"{PROVIDER_LABELS[provider]}, {TIER_LABELS[tier].lower()}")
+            labels.append(row["model"])
             positions.append(position)
             position += 1
-        position += 0.6  # a gap between tiers
+        position += 0.6  # a gap between lineup positions
     ax.set_yticks(positions)
-    ax.set_yticklabels(labels, fontsize=8)
+    ax.set_yticklabels(labels, fontsize=7.5)
     ax.invert_yaxis()
     ax.set_xlim(0, rows["cost_per_city"].max() * 1.15)
     ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _p: f"${v:.0f}"))
@@ -316,23 +330,29 @@ def main():
     Draw the figure.
     """
     costs = pd.read_csv(COSTS_PATH)
-    costs = costs[costs["price_date"] == PRICE_DATE]
+    # The flagship lineups only; a pilot model outside them has no position.
+    costs = costs[
+        (costs["price_date"] == PRICE_DATE) & costs["lineup_position"].notna()
+    ]
     # The date these prices are in effect, written by the cost script.
     priced = pd.Timestamp(costs["priced_as_of"].iloc[0])
     priced_as_of = f"{priced:%B} {priced.day}, {priced.year}"
 
-    fig = plt.figure(figsize=(17, 10))
+    fig = plt.figure(figsize=(19, 10.5))
     top_grid = fig.add_gridspec(
-        1, 3, left=0.06, right=0.985, top=0.83, bottom=0.55, wspace=0.08
+        1, len(POSITIONS), left=0.05, right=0.985, top=0.8, bottom=0.55, wspace=0.08
     )
     bottom_grid = fig.add_gridspec(
-        1, 4, left=0.06, right=0.985, top=0.37, bottom=0.115, wspace=0.5
+        1, 4, left=0.05, right=0.985, top=0.37, bottom=0.115, wspace=0.42
     )
 
     top = [fig.add_subplot(top_grid[0, 0])]
-    top += [fig.add_subplot(top_grid[0, i], sharey=top[0]) for i in (1, 2)]
-    for ax, tier in zip(top, TIERS):
-        plot_tier_panel(ax, costs, tier)
+    top += [
+        fig.add_subplot(top_grid[0, i], sharey=top[0])
+        for i in range(1, len(POSITIONS))
+    ]
+    for ax, position in zip(top, POSITIONS):
+        plot_position_panel(ax, costs, position)
     top[0].set_ylabel("Estimated cost (US dollars)")
     for ax in top[1:]:
         ax.tick_params(labelleft=False)
@@ -357,15 +377,18 @@ def main():
     fig.text(
         0.012,
         0.958,
-        "Each panel stacks the three providers' model of one tier. Every city "
-        "gets 15 queries per model (3 intents x [location, 2 ages, 2 stages]).",
+        "Each panel stacks the three providers' model at one position of their "
+        "flagship lineups (ranked by list price). Every city gets 15 queries "
+        "per model (3 intents x [location, 2 ages, 2 stages]).",
         fontsize=9,
         va="top",
         color=REFERENCE_COLOR,
     )
 
     highlighted = costs[costs["m_per_cell"].isin(HIGHLIGHT_M)]
-    all_three = highlighted.groupby(["m_per_cell", "tier"])["total_cost"].sum()
+    all_three = highlighted.groupby(["m_per_cell", "lineup_position"])[
+        "total_cost"
+    ].sum()
     color_range = (highlighted["total_cost"].min(), all_three.max())
     for index, m in enumerate(HIGHLIGHT_M):
         plot_cost_table(fig.add_subplot(bottom_grid[0, index]), costs, m, color_range)
@@ -383,8 +406,9 @@ def main():
         0.012,
         "API fees only, at standard rates, including Google's announced price "
         f"increases (in effect from {priced_as_of}). Token and search counts "
-        "are from the pilot's workhorse models;\nthe other tiers assume the "
-        "same counts at their own prices, so they are rougher estimates.",
+        "are each model's own, from our test audits: 144 queries for\nthe three "
+        "pilot models, and 12 queries (6 naming a city) for the others, whose "
+        "estimates are rough.",
         ha="center",
         fontsize=8,
         color=REFERENCE_COLOR,

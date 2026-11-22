@@ -45,8 +45,9 @@ Notes:
 
     Figure 5, sample_cost_vs_precision.png:
     - What a larger sample buys. The x-axis is the estimated API cost of
-      sending every query to all three providers' most powerful model (the
-      tier the study plans to test; set by COST_TIER); the y-axis
+      sending every query to each of the three providers' top model (lineup
+      position 1: its highest-priced flagship model; set by COST_GROUP); the
+      y-axis
       is the margin of error of a national estimate from the weighted sample,
       as a share of the true value (see summarize_sample_sizes.py). Each line
       is one estimate, traced over sample sizes 1 to 20; the three sample
@@ -122,10 +123,11 @@ BOUNDARIES_DIR = Path("../../data/raw/census/boundaries")
 OUTPUT_DIR = Path("../../results/figures/sample_coverage")
 
 
-# Figure 5: the model tier whose cost is on the x-axis, and how to name it. The
-# tier must be a cost_<tier> column of sample_cost_precision.csv.
-COST_TIER = "most_powerful"
-COST_TIER_LABEL = "most powerful"
+# Figure 5: the group of models (one per provider) whose cost is on the x-axis,
+# and how to name it. The group must be a cost_<group> column of
+# sample_cost_precision.csv; position_1 is each provider's top flagship model.
+COST_GROUP = "position_1"
+COST_GROUP_LABEL = "top"
 
 # Map projections: the contiguous states, Alaska, and Hawaii
 BOUNDARY_CRS = "EPSG:4269"  # NAD83, the CRS of the Census files
@@ -491,8 +493,8 @@ def plot_decision_table(summary):
         0.02,
         0.012,
         "Cost: API fees for all three providers, including Google's announced "
-        "price increases; the affordable and most powerful tiers assume the "
-        "pilot's token and search counts.\nCoverage: the smallest number of "
+        "price increases; each model is priced from its own test responses "
+        "(12 queries for most models).\nCoverage: the smallest number of "
         "sampled cities in any range or group. Precision: margin of error of "
         f"the weighted national estimate (90% of {N_DRAWS} draws), and as a share of "
         "the true value.",
@@ -700,7 +702,7 @@ def plot_cost_vs_precision(cost_precision):
     cost_precision : pandas.DataFrame
         The sample cost and precision table.
     """
-    COST_COLUMN = f"cost_{COST_TIER}"
+    COST_COLUMN = f"cost_{COST_GROUP}"
     fig, ax = plt.subplots(figsize=(11, 6.6))
     estimates = cost_precision["estimate"].drop_duplicates().tolist()
     for estimate, color in zip(estimates, ESTIMATE_COLORS):
@@ -756,7 +758,7 @@ def plot_cost_vs_precision(cost_precision):
     ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _p: f"\\${v:,.0f}"))
     ax.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
     ax.set_xlabel(
-        f"Estimated API cost, all three providers' {COST_TIER_LABEL} models "
+        f"Estimated API cost, all three providers' {COST_GROUP_LABEL} models "
         "(sample sizes 1 to 20 cities per state and size class)"
     )
     ax.set_ylabel("Margin of error, as a share of the true value")
