@@ -62,15 +62,27 @@ Notes:
                    thinking at the output rate). Tool-use tokens (zero so
                    far) are billed as input. Searches are the search queries
                    the model ran (tool_calls.search_queries); Google's free
-                   monthly allowance of 5,000 searches is ignored. Google's
-                   usage records hold only the prompt as input (about 250
-                   tokens a query), for the Gemini 4 models too: the pages a
-                   search returns are not reported as input, so they are not
-                   priced here. Google's pricing page says of the Gemini 4
-                   models that every token processed is billed "when using
-                   grounding"; if that covers search content that the usage
-                   records leave out, the Gemini costs here are too low.
-                   Compare with Google's invoice for the pilot-costs runs.
+                   monthly allowance of 5,000 searches is ignored.
+                   Checked against Google (2026-11-22):
+                   - Every response's usage also holds Google's own count of
+                     searches (grounding_tool_count, which the cleaned
+                     tables do not carry). It equals the number of search
+                     queries counted here in all 192 Gemini responses, so
+                     Google counts search queries, not requests or tool
+                     calls.
+                   - The usage records hold only the prompt as input (about
+                     250 tokens a query), for the Gemini 4 models too. The
+                     pages a search returns come back encrypted and are not
+                     reported, or billed, as input: the invoice for the
+                     pilot-costs runs equals the token cost computed here to
+                     the cent for each model.
+                   - That invoice charged no search fee, as the runs' 301
+                     search queries were within the free allowance. The fee
+                     per query at full scale is therefore the pricing page's
+                     and has not been seen on an invoice.
+      (The invoices of Anthropic and OpenAI for the pilot-costs runs also
+      equal the token costs computed here, and OpenAI's search fee equals the
+      one computed here.)
 
     Which models are priced, and how they are grouped:
     - The models are those in the newest file of data/external/model_info/:
@@ -150,8 +162,13 @@ Output:
         - in_pilot (bool): whether the pilot-scenarios audit ran this model.
         - condition (str): the pilot condition.
         - n_responses (int): the model's responses averaged.
-        - mean_input_tokens, mean_cached_tokens, mean_output_tokens,
-          mean_searches (float): mean billed quantities per query.
+        - mean_input_tokens, mean_cached_tokens, mean_cache_write_tokens,
+          mean_output_tokens, mean_searches (float): mean billed quantities
+          per query. Input tokens exclude cached and cache-write tokens;
+          output tokens include thinking.
+        - mean_thinking_tokens (float): the part of mean_output_tokens spent
+          thinking (anthropic thinking_tokens, openai reasoning_tokens,
+          gemini total_thought_tokens).
         - token_cost, search_cost, cost (float): mean US dollars per query;
           cost = token_cost + search_cost.
     - data/processed/costs/audit_cost_estimates.csv: one row per (price_date,
@@ -229,7 +246,9 @@ def load_usage():
         One row per response, with response_id, study, provider, model (the
         model that answered), attempts, condition, and the billed quantities
         input_tokens (not cached), cached_tokens, cache_write_tokens,
-        output_tokens (thinking included), and searches.
+        output_tokens (thinking included), and searches; and thinking_tokens,
+        the part of output_tokens the model spent thinking (reported for
+        description only: it is billed within output_tokens).
     """
     metadata = pd.read_parquet(AUDITS_DIR / "metadata.parquet")
     metadata = metadata[metadata["study"].isin(USAGE_STUDIES)]
@@ -268,6 +287,7 @@ def load_usage():
                 "cached_tokens": wide["cache_read_input_tokens"],
                 "cache_write_tokens": wide["cache_creation_input_tokens"],
                 "output_tokens": wide["output_tokens"],
+                "thinking_tokens": wide["output_tokens_details.thinking_tokens"],
                 "searches": wide["server_tool_use.web_search_requests"],
             }
         ),
@@ -279,6 +299,7 @@ def load_usage():
                 "cached_tokens": wide["input_tokens_details.cached_tokens"],
                 "cache_write_tokens": wide["input_tokens_details.cache_write_tokens"],
                 "output_tokens": wide["output_tokens"],
+                "thinking_tokens": wide["output_tokens_details.reasoning_tokens"],
                 "searches": wide["tool_usage.web_search.num_requests"],
             }
         ),
@@ -291,6 +312,7 @@ def load_usage():
                 "cache_write_tokens": 0.0,
                 "output_tokens": wide["total_output_tokens"]
                 + wide["total_thought_tokens"],
+                "thinking_tokens": wide["total_thought_tokens"],
                 "searches": gemini_searches,
             }
         ),
@@ -544,7 +566,9 @@ def cost_per_query(usage, prices, models, price_date, priced_as_of):
             n_responses=("response_id", "size"),
             mean_input_tokens=("input_tokens", "mean"),
             mean_cached_tokens=("cached_tokens", "mean"),
+            mean_cache_write_tokens=("cache_write_tokens", "mean"),
             mean_output_tokens=("output_tokens", "mean"),
+            mean_thinking_tokens=("thinking_tokens", "mean"),
             mean_searches=("searches", "mean"),
             token_cost=("token_cost", "mean"),
             search_cost=("search_cost", "mean"),
