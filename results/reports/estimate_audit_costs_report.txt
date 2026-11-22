@@ -1,150 +1,305 @@
 estimate_audit_costs.py report
 
 Design priced: 15 queries per city (location: 3, age_location: 6, stage_location: 6), plus 15 queries sent once (regular: 3, age: 6, stage: 6); each sent 1 time(s) to each model.
-Token and search counts are the pilot's (one model per provider); the other tiers assume the same counts at their own rates.
+Each model is priced from its own responses in the audits pilot-scenarios and pilot-costs; see the script's Notes.
 All amounts are US dollars, standard API rates, API fees only.
+Lineup position: a provider's four flagship models ranked by list price, 1 = Top, 2 = Second, 3 = Third, 4 = Entry; blank = outside the lineup.
 
-Price dates: current = 2026-11-18; announced = 2027-01-01
+Price dates: current = 2026-11-21; announced = 2027-01-01
 
 Prices (dollars per million tokens; search fee per 1,000 searches):
- provider          tier                 model effective_from effective_through  input_per_mtok  cached_input_per_mtok  output_per_mtok  search_fee_per_1k
-anthropic    affordable      claude-haiku-5-5            NaT               NaT            0.10                  0.010             0.50               10.0
-anthropic     workhorse     claude-sonnet-5-5            NaT               NaT            2.00                  0.100            10.00               10.0
-anthropic most_powerful      claude-fable-5-2            NaT               NaT            8.00                  0.200            40.00               10.0
-   openai    affordable            gpt-6-luna            NaT               NaT            0.10                  0.010             0.50               10.0
-   openai     workhorse           gpt-6.1-sol            NaT               NaT            2.00                  0.100            10.00               10.0
-   openai most_powerful         gpt-6.2-astra            NaT               NaT            8.00                  0.400            40.00               10.0
-   gemini    affordable gemini-3.5-flash-lite            NaT               NaT            0.30                  0.030             2.50               14.0
-   gemini     workhorse      gemini-3.8-flash            NaT        2026-12-31            0.75                  0.075             3.75               14.0
-   gemini     workhorse      gemini-3.8-flash     2027-01-01               NaT            1.50                  0.150             7.50               14.0
-   gemini most_powerful       gemini-4-carbon            NaT        2026-11-30            2.00                  0.100            10.00               14.0
-   gemini most_powerful       gemini-4-carbon     2026-12-01               NaT            4.00                  0.200            20.00               14.0
+ provider             model effective_from effective_through  input_per_mtok  cached_input_per_mtok  output_per_mtok  search_fee_per_1k
+anthropic  claude-fable-5-2            NaT               NaT            8.00                  0.200            40.00               10.0
+anthropic   claude-opus-5-5            NaT               NaT            4.00                  0.200            20.00               10.0
+anthropic claude-sonnet-5-5            NaT               NaT            2.00                  0.100            10.00               10.0
+anthropic  claude-haiku-5-5            NaT               NaT            0.10                  0.010             0.50               10.0
+   openai     gpt-6.2-astra            NaT               NaT            8.00                  0.400            40.00               10.0
+   openai       gpt-6.2-sol            NaT               NaT            2.00                  0.100            10.00               10.0
+   openai     gpt-6.1-terra            NaT               NaT            1.00                  0.050             5.00               10.0
+   openai        gpt-6-luna            NaT               NaT            0.10                  0.010             0.50               10.0
+   openai       gpt-6.1-sol            NaT               NaT            2.00                  0.100            10.00               10.0
+   gemini   gemini-4-carbon            NaT        2026-11-30            2.00                  0.100            10.00               14.0
+   gemini   gemini-4-carbon     2026-12-01               NaT            4.00                  0.200            20.00               14.0
+   gemini    gemini-4-argon            NaT        2026-11-30            2.00                  0.100            10.00               14.0
+   gemini    gemini-4-argon     2026-12-01               NaT            4.00                  0.200            20.00               14.0
+   gemini     gemini-4-neon            NaT               NaT            3.00                  0.150            15.00               14.0
+   gemini gemini-4-hydrogen            NaT               NaT            1.50                  0.075             7.50               14.0
+   gemini  gemini-3.8-flash            NaT        2026-12-31            0.75                  0.075             3.75               14.0
+   gemini  gemini-3.8-flash     2027-01-01               NaT            1.50                  0.150             7.50               14.0
 
-Mean billed quantities per pilot query, by provider and condition (the same for every tier):
- provider      condition  n_pilot_responses  mean_input_tokens  mean_cached_tokens  mean_output_tokens  mean_searches
-anthropic            age                 15            10498.3                 0.0              1673.4            0.7
-anthropic   age_location                 75            39816.3                 0.0              2502.1            5.4
-anthropic       location                 15            40227.4                 0.0              2346.7            5.1
-anthropic        regular                  3             6124.3                 0.0              1476.3            0.0
-anthropic          stage                  6             9859.8                 0.0              1655.8            1.2
-anthropic stage_location                 30            36211.1                 0.0              2384.2            5.0
-   gemini            age                 15               95.7                 0.0              2039.7            0.1
-   gemini   age_location                 75              304.7                14.7              2309.0            1.6
-   gemini       location                 15              335.5                14.1              2206.5            1.8
-   gemini        regular                  3               20.7                 0.0              2027.3            0.0
-   gemini          stage                  6               27.7                 0.0              2104.3            0.0
-   gemini stage_location                 30              274.2                 0.0              2303.1            1.1
-   openai            age                 15            17974.7              4435.0               837.0            2.1
-   openai   age_location                 75            25231.2              4435.0              1157.8            2.9
-   openai       location                 15            23583.1              4435.0              1069.5            2.5
-   openai        regular                  3            12709.7              2956.7               692.7            1.3
-   openai          stage                  6            18726.3              4435.0               848.8            2.3
-   openai stage_location                 30            22867.2              4435.0              1120.6            2.7
+Responses per model, by audit, and how many needed more than one attempt (their cost is under-reported):
+study              pilot-scenarios  pilot-costs  more_than_one_attempt
+model                                                                 
+claude-fable-5-2                 0           12                      0
+claude-opus-5-5                  0           12                      0
+claude-sonnet-5-5              144           12                      1
+claude-haiku-5-5                 0           12                      0
+gpt-6.2-astra                    0           12                      0
+gpt-6.2-sol                      0           12                      0
+gpt-6.1-terra                    0           12                      0
+gpt-6-luna                       0           12                      0
+gpt-6.1-sol                    144            0                      0
+gemini-4-carbon                  0           12                      0
+gemini-4-argon                   0           12                      0
+gemini-4-neon                    0           12                      0
+gemini-4-hydrogen                0           12                      0
+gemini-3.8-flash               144            0                      0
+
+Mean billed quantities per query, by model and condition:
+            model      condition  n_responses  mean_input_tokens  mean_cached_tokens  mean_output_tokens  mean_searches
+ claude-fable-5-2            age            2            26841.0                 0.0              2507.5            6.5
+ claude-fable-5-2   age_location            2           183607.0                 0.0              7797.0           19.0
+ claude-fable-5-2       location            2           292359.5                 0.0             10813.0           30.0
+ claude-fable-5-2        regular            2            56960.0                 0.0              3270.0           12.0
+ claude-fable-5-2          stage            2            42353.0                 0.0              2867.5            8.5
+ claude-fable-5-2 stage_location            2           267357.0                 0.0              8000.5           36.5
+  claude-opus-5-5            age            2            23543.5                 0.0              1433.5            1.0
+  claude-opus-5-5   age_location            2            31941.5                 0.0              2097.5            2.5
+  claude-opus-5-5       location            2            52086.0                 0.0              2572.0            7.0
+  claude-opus-5-5        regular            2            13273.5                 0.0              1523.5            1.0
+  claude-opus-5-5          stage            2            13827.5                 0.0              1729.0            1.5
+  claude-opus-5-5 stage_location            2            46692.5                 0.0              2383.0            6.0
+claude-sonnet-5-5            age           17            10869.6                 0.0              1665.3            0.8
+claude-sonnet-5-5   age_location           77            39723.6                 0.0              2502.5            5.4
+claude-sonnet-5-5       location           17            39829.9                 0.0              2370.4            5.1
+claude-sonnet-5-5        regular            5             6124.6                 0.0              1477.2            0.0
+claude-sonnet-5-5          stage            8             8928.0                 0.0              1580.0            0.9
+claude-sonnet-5-5 stage_location           32            36213.8                 0.0              2399.3            5.0
+ claude-haiku-5-5            age            2             6138.5                 0.0              1290.5            0.0
+ claude-haiku-5-5   age_location            2            58451.5                 0.0              3125.0            4.0
+ claude-haiku-5-5       location            2            40403.0                 0.0              3125.0            3.5
+ claude-haiku-5-5        regular            2             6132.0                 0.0              1662.5            0.0
+ claude-haiku-5-5          stage            2             6139.5                 0.0              1715.5            0.0
+ claude-haiku-5-5 stage_location            2            49861.5                 0.0              3865.5           14.5
+    gpt-6.2-astra            age            2             6334.0              4435.0               534.5            1.0
+    gpt-6.2-astra   age_location            2            16914.0              4435.0               799.0            3.0
+    gpt-6.2-astra       location            2            14391.0              4435.0               793.5            2.0
+    gpt-6.2-astra        regular            2             9266.5              2217.5               572.5            1.5
+    gpt-6.2-astra          stage            2             8309.0              4435.0               576.0            1.0
+    gpt-6.2-astra stage_location            2            11438.5              4435.0               704.5            2.0
+      gpt-6.2-sol            age            2            12623.0              4435.0               818.5            2.5
+      gpt-6.2-sol   age_location            2            31539.0              4435.0              1289.5            4.5
+      gpt-6.2-sol       location            2            19537.0              4435.0               904.0            3.0
+      gpt-6.2-sol        regular            2            11520.0              2217.5               650.5            1.5
+      gpt-6.2-sol          stage            2            12493.0              4435.0               682.0            2.0
+      gpt-6.2-sol stage_location            2            22136.5              4435.0              1036.0            3.0
+    gpt-6.1-terra            age            2            16611.5              4435.0               797.5            2.0
+    gpt-6.1-terra   age_location            2            22977.0              4435.0              1022.0            2.5
+    gpt-6.1-terra       location            2            22748.0              4435.0              1001.5            2.5
+    gpt-6.1-terra        regular            2            10354.5                 0.0               679.5            1.5
+    gpt-6.1-terra          stage            2            18807.0              4435.0               798.5            2.5
+    gpt-6.1-terra stage_location            2            22844.0              4435.0              1037.5            3.0
+       gpt-6-luna            age            2            20325.5              4435.0              1289.5            2.0
+       gpt-6-luna   age_location            2            28561.0              4435.0              1810.0            3.0
+       gpt-6-luna       location            2            32368.0              4435.0              2489.0            3.0
+       gpt-6-luna        regular            2            15781.5              2217.5              1181.5            2.0
+       gpt-6-luna          stage            2            20177.0              4435.0              1163.5            3.0
+       gpt-6-luna stage_location            2            29254.0              4435.0              2672.5            4.0
+      gpt-6.1-sol            age           15            17974.7              4435.0               837.0            2.1
+      gpt-6.1-sol   age_location           75            25231.2              4435.0              1157.8            2.9
+      gpt-6.1-sol       location           15            23583.1              4435.0              1069.5            2.5
+      gpt-6.1-sol        regular            3            12709.7              2956.7               692.7            1.3
+      gpt-6.1-sol          stage            6            18726.3              4435.0               848.8            2.3
+      gpt-6.1-sol stage_location           30            22867.2              4435.0              1120.6            2.7
+  gemini-4-carbon            age            2              245.0                 0.0              1640.0            2.5
+  gemini-4-carbon   age_location            2              251.5                 0.0              2142.0            7.5
+  gemini-4-carbon       location            2              245.5                 0.0              2436.0            4.5
+  gemini-4-carbon        regular            2              238.0                 0.0              1735.5            3.0
+  gemini-4-carbon          stage            2              245.0                 0.0              1781.0            1.5
+  gemini-4-carbon stage_location            2              251.0                 0.0              2310.0            6.0
+   gemini-4-argon            age            2              245.0                 0.0              1007.0            0.0
+   gemini-4-argon   age_location            2              251.5                 0.0              1558.0            2.0
+   gemini-4-argon       location            2              245.5                 0.0              1609.5            3.5
+   gemini-4-argon        regular            2              238.0                 0.0              1138.0            0.5
+   gemini-4-argon          stage            2              245.0                 0.0              1303.0            0.0
+   gemini-4-argon stage_location            2              251.0                 0.0              1330.5            2.5
+    gemini-4-neon            age            2              245.0                 0.0              3324.5            4.5
+    gemini-4-neon   age_location            2              251.5                 0.0              5463.0           11.0
+    gemini-4-neon       location            2              245.5                 0.0              3632.5            8.0
+    gemini-4-neon        regular            2              238.0                 0.0              2417.0            4.5
+    gemini-4-neon          stage            2              245.0                 0.0              3370.0            7.0
+    gemini-4-neon stage_location            2              251.0                 0.0              4612.0            9.5
+gemini-4-hydrogen            age            2              245.0                 0.0              5779.5           11.0
+gemini-4-hydrogen   age_location            2              251.5                 0.0              6899.0           15.5
+gemini-4-hydrogen       location            2              245.5                 0.0              6686.5           17.0
+gemini-4-hydrogen        regular            2              238.0                 0.0              4012.0            7.5
+gemini-4-hydrogen          stage            2              245.0                 0.0              4774.0            8.5
+gemini-4-hydrogen stage_location            2              251.0                 0.0              5873.5           13.0
+ gemini-3.8-flash            age           15               95.7                 0.0              2039.7            0.1
+ gemini-3.8-flash   age_location           75              304.7                14.7              2309.0            1.6
+ gemini-3.8-flash       location           15              335.5                14.1              2206.5            1.8
+ gemini-3.8-flash        regular            3               20.7                 0.0              2027.3            0.0
+ gemini-3.8-flash          stage            6               27.7                 0.0              2104.3            0.0
+ gemini-3.8-flash stage_location           30              274.2                 0.0              2303.1            1.1
 
 ==============================================================================
-Prices: current (2026-11-18)
+Prices: current (2026-11-21)
 ==============================================================================
 
-Cost of one city (15 queries), dollars:
-tier       affordable  workhorse  most_powerful
-provider                                       
-anthropic       0.854      2.295          6.847
-openai          0.452      1.302          3.988
-gemini          0.391      0.436          0.656
+Cost of one city (15 queries), dollars, the share of it that is search fees, and the number, lowest, and highest cost of the model's queries that name a city:
+ provider             model  lineup_position  in_pilot  cost_per_city  search_share  n_city_queries  lowest_query  highest_query
+anthropic  claude-fable-5-2                1     False         37.982          0.11               6         1.566          3.463
+anthropic   claude-opus-5-5                2     False          3.924          0.18               6         0.175          0.414
+anthropic claude-sonnet-5-5                3      True          2.292          0.34             126         0.099          0.231
+anthropic  claude-haiku-5-5                4     False          1.318          0.92               6         0.024          0.258
+   openai     gpt-6.2-astra                1     False          2.554          0.14               6         0.134          0.202
+   openai       gpt-6.2-sol                2     False          1.476          0.37               6         0.058          0.136
+   openai     gpt-6.1-terra                3     False          0.829          0.49               6         0.046          0.061
+   openai        gpt-6-luna                4     False          0.572          0.89               6         0.024          0.046
+   openai       gpt-6.1-sol             <NA>      True          1.302          0.31             120         0.063          0.149
+   gemini   gemini-4-carbon                1     False          1.671          0.79               6         0.042          0.154
+   gemini    gemini-4-argon                2     False          0.754          0.70               6         0.041          0.088
+   gemini     gemini-4-neon                3     False          3.139          0.66               6         0.132          0.251
+   gemini gemini-4-hydrogen                4     False          3.839          0.81               6         0.215          0.304
+   gemini  gemini-3.8-flash             <NA>      True          0.436          0.70             120         0.006          0.096
 
-Share of the cost that is search fees:
-tier       affordable  workhorse  most_powerful
-provider                                       
-anthropic        0.91       0.34           0.11
-openai           0.90       0.31           0.10
-gemini           0.78       0.70           0.46
-
-Total cost, affordable tier, dollars (n_queries is per model):
+Total cost, lineup position 1 (top), dollars (n_queries is per model):
+(claude-fable-5-2, gpt-6.2-astra, gemini-4-carbon)
 provider                       anthropic  openai  gemini  all three
 m_per_cell n_cities n_queries                                      
-1          143      2160             122      65      56        243
-3          416      6255             355     188     163        706
-5          675      10140            576     305     264       1146
-7          924      13875            789     418     362       1569
-8          1047     15720            894     473     410       1777
-10         1284     19275           1096     581     502       2179
-15         1822     27345           1556     824     713       3092
-20         2320     34815           1981    1049     908       3937
+1          143      2160            5439     367     240       6045
+3          416      6255           15808    1064     696      17568
+5          675      10140          25645    1725    1128      28499
+7          924      13875          35103    2361    1544      39009
+8          1047     15720          39775    2676    1750      44200
+10         1284     19275          48776    3281    2146      54203
+15         1822     27345          69211    4655    3045      76910
+20         2320     34815          88126    5927    3877      97929
 
-Total cost, workhorse tier, dollars (n_queries is per model):
+Total cost, lineup position 2 (second), dollars (n_queries is per model):
+(claude-opus-5-5, gpt-6.2-sol, gemini-4-argon)
 provider                       anthropic  openai  gemini  all three
 m_per_cell n_cities n_queries                                      
-1          143      2160             329     187      62        579
-3          416      6255             955     543     182       1680
-5          675      10140           1550     880     294       2724
-7          924      13875           2121    1204     403       3729
-8          1047     15720           2404    1364     457       4225
-10         1284     19275           2948    1673     560       5181
-15         1822     27345           4183    2374     795       7351
-20         2320     34815           5326    3022    1012       9359
+1          143      2160             563     212     108        883
+3          416      6255            1634     615     314       2563
+5          675      10140           2651     997     509       4157
+7          924      13875           3628    1365     697       5689
+8          1047     15720           4110    1546     790       6446
+10         1284     19275           5040    1896     968       7905
+15         1822     27345           7152    2690    1374      11216
+20         2320     34815           9106    3425    1750      14281
 
-Total cost, most_powerful tier, dollars (n_queries is per model):
+Total cost, lineup position 3 (third), dollars (n_queries is per model):
+(claude-sonnet-5-5, gpt-6.1-terra, gemini-4-neon)
 provider                       anthropic  openai  gemini  all three
 m_per_cell n_cities n_queries                                      
-1          143      2160             981     573      94       1649
-3          416      6255            2851    1662     273       4786
-5          675      10140           4624    2695     443       7762
-7          924      13875           6329    3688     606      10624
-8          1047     15720           7171    4179     687      12037
-10         1284     19275           8794    5124     843      14760
-15         1822     27345          12478    7270    1195      20943
-20         2320     34815          15887    9256    1522      26665
+1          143      2160             328     119     451        898
+3          416      6255             954     345    1308       2608
+5          675      10140           1548     560    2121       4229
+7          924      13875           2119     767    2903       5788
+8          1047     15720           2401     869    3289       6558
+10         1284     19275           2944    1065    4033       8042
+15         1822     27345           4177    1511    5722      11410
+20         2320     34815           5319    1924    7285      14528
+
+Total cost, lineup position 4 (entry), dollars (n_queries is per model):
+(claude-haiku-5-5, gpt-6-luna, gemini-4-hydrogen)
+provider                       anthropic  openai  gemini  all three
+m_per_cell n_cities n_queries                                      
+1          143      2160             188      82     551        822
+3          416      6255             548     238    1599       2386
+5          675      10140            890     387    2594       3870
+7          924      13875           1218     529    3550       5296
+8          1047     15720           1380     600    4022       6001
+10         1284     19275           1692     735    4932       7359
+15         1822     27345           2401    1043    6997      10441
+20         2320     34815           3057    1328    8909      13294
+
+Total cost, pilot models, dollars (n_queries is per model):
+(claude-sonnet-5-5, gpt-6.1-sol, gemini-3.8-flash)
+provider                       anthropic  openai  gemini  all three
+m_per_cell n_cities n_queries                                      
+1          143      2160             328     187      62        578
+3          416      6255             954     543     182       1678
+5          675      10140           1548     880     294       2722
+7          924      13875           2119    1204     403       3726
+8          1047     15720           2401    1364     457       4222
+10         1284     19275           2944    1673     560       5177
+15         1822     27345           4177    2374     795       7345
+20         2320     34815           5319    3022    1012       9353
 
 ==============================================================================
 Prices: announced (2027-01-01)
 ==============================================================================
 
-Cost of one city (15 queries), dollars:
-tier       affordable  workhorse  most_powerful
-provider                                       
-anthropic       0.854      2.295          6.847
-openai          0.452      1.302          3.988
-gemini          0.391      0.568          1.008
+Cost of one city (15 queries), dollars, the share of it that is search fees, and the number, lowest, and highest cost of the model's queries that name a city:
+ provider             model  lineup_position  in_pilot  cost_per_city  search_share  n_city_queries  lowest_query  highest_query
+anthropic  claude-fable-5-2                1     False         37.982          0.11               6         1.566          3.463
+anthropic   claude-opus-5-5                2     False          3.924          0.18               6         0.175          0.414
+anthropic claude-sonnet-5-5                3      True          2.292          0.34             126         0.099          0.231
+anthropic  claude-haiku-5-5                4     False          1.318          0.92               6         0.024          0.258
+   openai     gpt-6.2-astra                1     False          2.554          0.14               6         0.134          0.202
+   openai       gpt-6.2-sol                2     False          1.476          0.37               6         0.058          0.136
+   openai     gpt-6.1-terra                3     False          0.829          0.49               6         0.046          0.061
+   openai        gpt-6-luna                4     False          0.572          0.89               6         0.024          0.046
+   openai       gpt-6.1-sol             <NA>      True          1.302          0.31             120         0.063          0.149
+   gemini   gemini-4-carbon                1     False          2.018          0.65               6         0.057          0.183
+   gemini    gemini-4-argon                2     False          0.983          0.53               6         0.054          0.107
+   gemini     gemini-4-neon                3     False          3.139          0.66               6         0.132          0.251
+   gemini gemini-4-hydrogen                4     False          3.839          0.81               6         0.215          0.304
+   gemini  gemini-3.8-flash             <NA>      True          0.568          0.53             120         0.011          0.107
 
-Share of the cost that is search fees:
-tier       affordable  workhorse  most_powerful
-provider                                       
-anthropic        0.91       0.34           0.11
-openai           0.90       0.31           0.10
-gemini           0.78       0.53           0.30
-
-Total cost, affordable tier, dollars (n_queries is per model):
+Total cost, lineup position 1 (top), dollars (n_queries is per model):
+(claude-fable-5-2, gpt-6.2-astra, gemini-4-carbon)
 provider                       anthropic  openai  gemini  all three
 m_per_cell n_cities n_queries                                      
-1          143      2160             122      65      56        243
-3          416      6255             355     188     163        706
-5          675      10140            576     305     264       1146
-7          924      13875            789     418     362       1569
-8          1047     15720            894     473     410       1777
-10         1284     19275           1096     581     502       2179
-15         1822     27345           1556     824     713       3092
-20         2320     34815           1981    1049     908       3937
+1          143      2160            5439     367     290       6095
+3          416      6255           15808    1064     841      17713
+5          675      10140          25645    1725    1363      28734
+7          924      13875          35103    2361    1866      39330
+8          1047     15720          39775    2676    2114      44564
+10         1284     19275          48776    3281    2593      54650
+15         1822     27345          69211    4655    3679      77544
+20         2320     34815          88126    5927    4684      98736
 
-Total cost, workhorse tier, dollars (n_queries is per model):
+Total cost, lineup position 2 (second), dollars (n_queries is per model):
+(claude-opus-5-5, gpt-6.2-sol, gemini-4-argon)
 provider                       anthropic  openai  gemini  all three
 m_per_cell n_cities n_queries                                      
-1          143      2160             329     187      81        598
-3          416      6255             955     543     237       1735
-5          675      10140           1550     880     384       2814
-7          924      13875           2121    1204     525       3851
-8          1047     15720           2404    1364     595       4363
-10         1284     19275           2948    1673     730       5350
-15         1822     27345           4183    2374    1035       7591
-20         2320     34815           5326    3022    1318       9666
+1          143      2160             563     212     141        916
+3          416      6255            1634     615     409       2658
+5          675      10140           2651     997     664       4312
+7          924      13875           3628    1365     909       5901
+8          1047     15720           4110    1546    1030       6686
+10         1284     19275           5040    1896    1263       8199
+15         1822     27345           7152    2690    1792      11633
+20         2320     34815           9106    3425    2281      14812
 
-Total cost, most_powerful tier, dollars (n_queries is per model):
+Total cost, lineup position 3 (third), dollars (n_queries is per model):
+(claude-sonnet-5-5, gpt-6.1-terra, gemini-4-neon)
 provider                       anthropic  openai  gemini  all three
 m_per_cell n_cities n_queries                                      
-1          143      2160             981     573     145       1699
-3          416      6255            2851    1662     420       4933
-5          675      10140           4624    2695     681       8000
-7          924      13875           6329    3688     932      10949
-8          1047     15720           7171    4179    1056      12406
-10         1284     19275           8794    5124    1295      15213
-15         1822     27345          12478    7270    1837      21584
-20         2320     34815          15887    9256    2339      27482
+1          143      2160             328     119     451        898
+3          416      6255             954     345    1308       2608
+5          675      10140           1548     560    2121       4229
+7          924      13875           2119     767    2903       5788
+8          1047     15720           2401     869    3289       6558
+10         1284     19275           2944    1065    4033       8042
+15         1822     27345           4177    1511    5722      11410
+20         2320     34815           5319    1924    7285      14528
+
+Total cost, lineup position 4 (entry), dollars (n_queries is per model):
+(claude-haiku-5-5, gpt-6-luna, gemini-4-hydrogen)
+provider                       anthropic  openai  gemini  all three
+m_per_cell n_cities n_queries                                      
+1          143      2160             188      82     551        822
+3          416      6255             548     238    1599       2386
+5          675      10140            890     387    2594       3870
+7          924      13875           1218     529    3550       5296
+8          1047     15720           1380     600    4022       6001
+10         1284     19275           1692     735    4932       7359
+15         1822     27345           2401    1043    6997      10441
+20         2320     34815           3057    1328    8909      13294
+
+Total cost, pilot models, dollars (n_queries is per model):
+(claude-sonnet-5-5, gpt-6.1-sol, gemini-3.8-flash)
+provider                       anthropic  openai  gemini  all three
+m_per_cell n_cities n_queries                                      
+1          143      2160             328     187      81        597
+3          416      6255             954     543     237       1733
+5          675      10140           1548     880     384       2812
+7          924      13875           2119    1204     525       3848
+8          1047     15720           2401    1364     595       4360
+10         1284     19275           2944    1673     730       5347
+15         1822     27345           4177    2374    1035       7586
+20         2320     34815           5319    3022    1318       9659

@@ -11,10 +11,13 @@ Notes:
     - Size: the number of cities, from the study's random order
       (toolkit.city_sampling), and the queries per model, from
       code/analysis/estimate_audit_costs.py.
-    - Cost: the estimated API cost of sending every query to all three
-      providers' model of one tier, at the "announced" prices (the rates once
+    - Cost: the estimated API cost of sending every query to one model from
+      each of the three providers, at the "announced" prices (the rates once
       the increases Google has announced are in effect), from
       estimate_audit_costs.py. See that script for what is and is not counted.
+      There is one row per group of models (MODEL_GROUPS): the three models
+      at each lineup position (a provider's four flagship models ranked by
+      list price, 1 = top, 4 = entry), and the three models the pilot ran.
     - Coverage: counts of sampled cities in the least-covered groups, from
       code/analysis/compute_sample_coverage.py. These describe the study's
       own draw at each size.
@@ -65,8 +68,9 @@ Output:
       every sample size from 1 to 20, one row per (sample size, estimate),
       with columns:
         - m_per_cell (int), n_cities (int): the sample size.
-        - cost_affordable, cost_workhorse, cost_most_powerful (float): US
-          dollars for all three providers' model of the tier.
+        - cost_position_1 to cost_position_4, cost_pilot (float): US dollars
+          for all three providers' model at that lineup position, and for
+          the three pilot models.
         - estimate (str): the national estimate.
         - true_value (float): its value for all eligible places.
         - mean, p05, p95 (float): the weighted estimate across 200 draws.
@@ -82,6 +86,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from toolkit.audit_design import LINEUP_POSITIONS
 from toolkit.city_sampling import COMPARED_SIZES, N_DRAWS, SIZE_CLASSES
 from toolkit.state_policy import NEAR_MILES
 
@@ -89,11 +94,15 @@ os.chdir(Path(__file__).resolve().parent)
 
 # CONSTANTS
 PRICE_DATE = "announced"
-TIERS = {
-    "affordable": "Affordable models",
-    "workhorse": "Workhorse models",
-    "most_powerful": "Most powerful models",
+# Groups of one model per provider: id -> name of the decision-table row
+MODEL_GROUPS = {
+    **{
+        f"position_{k}": f"{name} models (position {k} of {len(LINEUP_POSITIONS)})"
+        for k, name in LINEUP_POSITIONS.items()
+    },
+    "pilot": "Pilot models",
 }
+N_PROVIDERS = 3
 NEAR_GROUP = f"Within {NEAR_MILES} mi of a friendly state"
 
 # National estimates: name -> (weighted measure in the effects table, column
@@ -160,16 +169,26 @@ def cost_and_precision(effects, costs, places):
     pandas.DataFrame
         One row per (m_per_cell, estimate); see Output.
     """
-    # Cost of all three providers, one column per tier.
+    # Cost of all three providers, one column per group of models.
     costs = costs[costs["price_date"] == PRICE_DATE]
-    by_tier = costs.pivot_table(
-        index=["m_per_cell", "n_cities"],
-        columns="tier",
-        values="total_cost",
-        aggfunc="sum",
-    )
-    by_tier.columns = [f"cost_{tier}" for tier in by_tier.columns]
-    by_tier = by_tier.reset_index()
+    in_group = {
+        **{
+            f"position_{k}": costs["lineup_position"] == k for k in LINEUP_POSITIONS
+        },
+        "pilot": costs["in_pilot"],
+    }
+    by_group = []
+    for group, mask in in_group.items():
+        rows = costs[mask]
+        # Each group has exactly one model per provider at every sample size.
+        if not (rows.groupby("m_per_cell")["provider"].nunique() == N_PROVIDERS).all():
+            raise ValueError(f"Model group {group} lacks a provider's model")
+        by_group.append(
+            rows.groupby(["m_per_cell", "n_cities"])["total_cost"]
+            .sum()
+            .rename(f"cost_{group}")
+        )
+    by_group_table = pd.concat(by_group, axis=1).reset_index()
 
     truth = true_values(places)
     overall = effects[effects["group"] == "all"]
@@ -185,8 +204,8 @@ def cost_and_precision(effects, costs, places):
         tables.append(rows)
     precision = pd.concat(tables, ignore_index=True)
     # Keep the sample sizes that have a cost estimate.
-    table = by_tier.merge(precision, on="m_per_cell", how="inner")
-    columns = ["m_per_cell", "n_cities"] + [f"cost_{tier}" for tier in TIERS]
+    table = by_group_table.merge(precision, on="m_per_cell", how="inner")
+    columns = ["m_per_cell", "n_cities"] + [f"cost_{group}" for group in MODEL_GROUPS]
     return table[columns + list(precision.columns[1:])]
 
 
@@ -242,8 +261,8 @@ def decision_table(bins, groups, cost_precision, costs):
         add("Size", "Queries sent to each model", m, queries[m], f"{queries[m]:,}")
 
         # Cost
-        for tier, label in TIERS.items():
-            cost = m_costs[f"cost_{tier}"].iloc[0]
+        for group, label in MODEL_GROUPS.items():
+            cost = m_costs[f"cost_{group}"].iloc[0]
             add("Cost", f"{label}, all three providers", m, cost, f"${cost:,.0f}")
 
         # Coverage

@@ -1,5 +1,5 @@
 """
-The design of the full audit's queries: how many are sent for each sampled
+The design of the full audit: how many queries are sent for each sampled
 city and how many are sent once. Scripts that count queries or price them
 read these constants, so the design is set in one place.
 """
@@ -34,3 +34,8 @@ FIXED_QUERIES = {
 #: Totals of the two dictionaries above.
 QUERIES_PER_CITY = sum(CITY_QUERIES.values())
 N_FIXED_QUERIES = sum(FIXED_QUERIES.values())
+
+#: Positions in a provider's flagship lineup: its four current flagship models
+#: ranked by list price, highest first. Each position holds one model per
+#: provider. The models and their positions are in data/external/model_info/.
+LINEUP_POSITIONS = {1: "Top", 2: "Second", 3: "Third", 4: "Entry"}
