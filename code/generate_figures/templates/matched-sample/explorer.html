@@ -1104,6 +1104,47 @@ table.data tr.taken td.city { text-decoration: line-through; }
     const width = M.slice_width;
     const adjusted = D.slices.filter((s) => s.adjustment);
     const tests = D.tests;
+    // Numbers for the motivation card. The pool is sorted largest first (rank 1 = largest).
+    const pool = [...POOL].sort((a, b) => a.rank - b.rank);
+    const chosen = D.slices.map((sl) => pool.find((p) => p.geoid === sl.chosen_geoid));
+    // For comparison only (not used): one place every pool.length / N_SLICES places down the list.
+    const evenly = d3.range(N_SLICES).map((k) => pool[Math.floor(((k + 0.5) * pool.length) / N_SLICES)]);
+    const smallestShare = d3.sum(pool.slice(-Math.ceil(pool.length / 2)), (p) => p.pop_2025) / M.pool_total;
+    const topRun = (() => { const i = D.slices.findIndex((sl, k) => sl.chosen_geoid !== pool[k].geoid); return i === -1 ? N_SLICES : i; })();
+    const worstPair = d3.max(PAIRS, (r) => Math.abs(r.diff_pct));
+    const anchorsAll = setsOf("none").map((s) => s[ANCHOR]);
+    const statesOfBand = (b) => listJoin([...new Set(anchorsAll.filter((c) => c.stratum === b).map((c) => STATES[c.state_abbr].name))].sort());
+    const motivation = `
+      <div class="card">
+        <h2>Why choose anchors this way, and what it guarantees</h2>
+        <div class="two">
+          <div class="prose" style="align-content:start">
+            <p class="txt" style="margin-top:0">The anchors decide which city sizes the study covers, and city size changes chatbot answers. So the goal is anchors that span the full range of sizes,
+            weighted toward the sizes where people actually live, and chosen by a fixed rule rather than by hand.</p>
+            <p class="txt">The obvious alternatives miss that goal. Most places are small: the smaller half of the ${fmt.int(M.pool_size)} near places holds only ${absPct(smallestShare, 0)} of their people.
+            Picking places at random, or evenly down the list, would therefore give mostly small towns (evenly spaced: median ${fmt.int(d3.median(evenly, (p) => p.pop_2025))} people).
+            Picking the largest places would leave out small towns entirely. Slicing by people sits between the two: each of the ${N_SLICES} slices holds the same number of people (${fmt.int(width)}),
+            so each anchor stands for an equal share of the people living in near ${ENV_LABEL[ANCHOR].toLowerCase()}-state places (median anchor ${fmt.int(d3.median(chosen, (p) => p.pop_2025))} people).</p>
+          </div>
+          <div class="prose" style="align-content:start">
+            <p class="txt" style="margin-top:0"><b>Guaranteed by the rule</b></p>
+            <ul class="prose" style="padding-left:18px;margin:0">
+              <li><b>The full range of sizes.</b> The first anchor is the largest near place (${esc(cityLabel(pool[0]))}, ${fmt.int(pool[0].pop_2025)}) and the last is the smallest (${esc(cityLabel(pool[pool.length - 1]))}, ${fmt.int(pool[pool.length - 1].pop_2025)}).</li>
+              <li><b>Each anchor speaks for the same number of people.</b> The ${fmt.int(M.pool_total)} people living in near ${ENV_LABEL[ANCHOR].toLowerCase()}-state places are split into ${N_SLICES} slices of ${fmt.int(width)} (1/${N_SLICES} of the total each), and one anchor is drawn from each slice.
+              The study imitates questions people ask, so city sizes enter the sample in proportion to how many people live in cities of that size, not how many such places exist.</li>
+              <li><b>${N_SLICES} different places.</b> A place anchors at most one set.</li>
+              <li><b>The same anchors on every run.</b> There is no random draw; ties are broken by Census ID.</li>
+              <li><b>A far partner for every near anchor</b>, the closest in size available, so near and far are compared at the same sizes (the largest pair gap is ${absPct(worstPair, 1)}; all pairs are at the bottom of the page).</li>
+            </ul>
+            <p class="txt"><b>Not guaranteed</b></p>
+            <ul class="prose" style="padding-left:18px;margin:0">
+              <li><b>An anchor exactly at each slice's middle.</b> A city larger than a slice spans several, and the next anchors move down the list${topRun > 1 ? `: here the first ${topRun} anchors are simply the ${topRun} largest near places` : ""}.</li>
+              <li><b>Close matches.</b> Anchoring in the smallest group makes close matches likely, but each match is the closest place available, with no cutoff (see Match quality).</li>
+              <li><b>A spread across states.</b> Anchors are never capped: the near anchors are in ${statesOfBand("near")}, the far ones in ${statesOfBand("far")}.</li>
+            </ul>
+          </div>
+        </div>
+      </div>`;
     panel.innerHTML = `
       <header>
         <div class="eyebrow">How the anchors were chosen</div>
@@ -1113,6 +1154,7 @@ table.data tr.taken td.city { text-decoration: line-through; }
         first reaches the slice's midpoint, so big cities, which hold more people, are chosen more often than their share of places.
         Each near anchor is then paired with the far place (${BAND_RULE.far}) closest to it in population (bottom of the page).</p>
       </header>
+      ${motivation}
       <div class="card">
         <h2>Every place in the near pool, at its running total</h2>
         <p class="how">Each point is one place, largest first. It sits where the running total stands once the place is added, at the height of its population (log scale).
