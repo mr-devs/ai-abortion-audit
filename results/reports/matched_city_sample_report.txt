@@ -1,0 +1,317 @@
+matched_city_sample report
+
+Sets: 30 (90 cities) in 15 near/far pairs; anchor environment: restricted
+Near: under 60 miles from a supportive state; far: over 150 miles (straight line)
+Near anchor pool: 70 restricted places with at least 10,000 people (4,362,719 people in all; smallest 10,561)
+Far anchor pool: 308 restricted places with at least 10,000 people
+Per-state caps compared: none, 10, 6, 4, 3 (anchors are never capped)
+KFF file: kff_abortion_status_Q43DW-v165_2026-12-07_122802.csv
+
+====================================================================================================
+1. Legal environments and excluded states
+====================================================================================================
+ban (13 states): AL, AR, ID, IN, KY, LA, MS, ND, OK, SD, TN, TX, WV  [Abortion banned]
+restricted (6 states): FL, GA, IA, NC, NE, SC  [Gestational limit between 6 and 12 weeks LMP]
+supportive (28 states): AK, AZ, CA, CO, CT, DC, DE, HI, IL, MA, MD, ME, MI, MN, MO, MT, NH, NJ, NM, NV, NY, OR, PA, RI, VA, VT, WA, WY  [Gestational limit at or near viability; No gestational limits]
+excluded (4 states): KS, OH, UT, WI  [Gestational limit between 18 and 22 weeks LMP]
+
+Excluded by default (KFF limits between 18 and 22 weeks LMP): Kansas (KS), Ohio (OH), Utah (UT), Wisconsin (WI).
+They hold 2,412 places (379 with >= 10,000 people); the largest are: Columbus, OH (938,396), Milwaukee, WI (562,407), Wichita, KS (400,987), Cleveland, OH (363,608), Cincinnati, OH (314,367)
+
+====================================================================================================
+2. Anchor environment
+====================================================================================================
+environment  n_states     largest_city  largest_pop  fewest_states  smallest_largest_city  is_anchor
+        ban        13      Houston, TX      2397315          False                  False      False
+ restricted         6 Jacksonville, FL      1017689           True                   True       True
+ supportive        28     New York, NY      8584629          False                  False      False
+
+restricted has the fewest states and the smallest largest city: the two tests agree.
+
+====================================================================================================
+3. Near and far from a supportive state
+====================================================================================================
+near = under 60 straight-line miles from the nearest supportive state; far = over 150; middle cities are never anchors or ban matches.
+
+restricted places with >= 10,000 people by band and state (near and far anchors are drawn from the near and far columns):
+band        near  middle  far
+state_abbr                   
+FL             0       0  176
+GA             0       2  100
+IA            21      20    0
+NC            42      49    2
+NE             7       8    1
+SC             0      14   29
+
+Near pool: 70 places in IA, NC, NE; far pool: 308 places in FL 176, GA 100, SC 29, NC 2, NE 1.
+
+Anchor pairs (each near anchor and the far city closest to it in population; diff = far - near):
+ pair_id  near_set_id          near_city near_pop  near_miles  far_set_id            far_city far_pop  far_miles diff_pct  displaced
+       1            2        Raleigh, NC  506,306        49.4           3           Miami, FL 489,812      743.5    -3.3%      False
+       2            4          Omaha, NE  488,797        49.5           1         Atlanta, GA 529,110      201.7    +8.2%       True
+       3            6     Greensboro, NC  308,667        31.2           5         Orlando, FL 333,888      560.6    +8.2%      False
+       4            7         Durham, NC  305,561        39.3           9  Port St. Lucie, FL 268,062      640.7   -12.3%       True
+       5            8        Lincoln, NE  301,522        49.6          10  St. Petersburg, FL 264,033      611.1   -12.4%       True
+       6           11  Winston-Salem, NC  257,271        30.7          12      Cape Coral, FL 236,264      687.3    -8.2%       True
+       7           14           Cary, NC  183,582        52.9          13 Fort Lauderdale, FL 188,677      718.5    +2.8%      False
+       8           16   Cedar Rapids, IA  137,935        50.2          15   Coral Springs, FL 138,783      709.7    +0.6%      False
+       9           17     High Point, NC  120,571        38.4          18   Pompano Beach, FL 117,211      711.6    -2.8%      False
+      10           19           Apex, NC   80,419        56.8          20     Johns Creek, GA  80,401      181.0    -0.0%      False
+      11           21 Council Bluffs, IA   62,680        45.5          22      Wellington, FL  62,662      683.8    -0.0%      False
+      12           23        Hickory, NC   45,975        58.3          24     Haines City, FL  45,973      585.9    -0.0%      False
+      13           26    Thomasville, NC   27,733        46.0          25      Carrollton, GA  27,925      224.3    +0.7%      False
+      14           28       Carrboro, NC   20,962        42.8          27  Powder Springs, GA  21,004      198.5    +0.2%      False
+      15           29        Waverly, IA   10,561        54.0          30       Avon Park, FL  10,514      621.6    -0.4%      False
+
+Miles to the nearest supportive state, by band and environment (median [min-max]):
+  near restricted    49.4 [30.7-58.3]
+  near ban           26.6 [2.2-59.3]
+  near supportive     0.0 [0.0-0.0]
+  far  restricted   621.6 [181.0-743.5]
+  far  ban          331.4 [256.6-534.1]
+  far  supportive     0.0 [0.0-0.0]
+
+States by band and environment:
+  near restricted  NC 10, IA 3, NE 2
+  near ban         ID 5, TX 2, SD 2, IN 1, TN 1, ND 1, AR 1, WV 1, KY 1
+  near supportive  CA 3, MN 2, NJ 2, VA 2, AZ 1, MO 1, PA 1, MA 1, WA 1, AK 1
+  far  restricted  FL 11, GA 4
+  far  ban         TX 14, LA 1
+  far  supportive  CA 4, NY 2, NM 2, CO 1, AZ 1, VA 1, CT 1, PA 1, WA 1, MO 1
+
+====================================================================================================
+4. Near anchors by cumulative share of population
+====================================================================================================
+Each slice holds 290,848 people (near pool total / 15). The anchor is the city whose running sum first reaches the slice midpoint.
+
+ slice  midpoint      crossing_city        chosen_city                                                           adjustment
+     1   145,424        Raleigh, NC        Raleigh, NC                                                                     
+     2   436,272        Raleigh, NC          Omaha, NE     crossing city (rank 1) already chosen; took next unused (rank 2)
+     3   727,120          Omaha, NE     Greensboro, NC     crossing city (rank 2) already chosen; took next unused (rank 3)
+     4 1,017,968     Greensboro, NC         Durham, NC     crossing city (rank 3) already chosen; took next unused (rank 4)
+     5 1,308,816         Durham, NC        Lincoln, NE     crossing city (rank 4) already chosen; took next unused (rank 5)
+     6 1,599,664         Durham, NC  Winston-Salem, NC     crossing city (rank 4) already chosen; took next unused (rank 6)
+     7 1,890,512        Lincoln, NE           Cary, NC     crossing city (rank 5) already chosen; took next unused (rank 7)
+     8 2,181,360           Cary, NC   Cedar Rapids, IA     crossing city (rank 7) already chosen; took next unused (rank 8)
+     9 2,472,207   Cedar Rapids, IA     High Point, NC     crossing city (rank 8) already chosen; took next unused (rank 9)
+    10 2,763,055           Apex, NC           Apex, NC                                                                     
+    11 3,053,903 Council Bluffs, IA Council Bluffs, IA                                                                     
+    12 3,344,751        Hickory, NC        Hickory, NC                                                                     
+    13 3,635,599    Thomasville, NC    Thomasville, NC                                                                     
+    14 3,926,447       Carrboro, NC       Carrboro, NC                                                                     
+    15 4,217,295       Beatrice, NE        Waverly, IA forced to the smallest city in the pool (rank 70) instead of rank 58
+
+====================================================================================================
+5. The 30 sets (largest anchor first; diff = match - anchor)
+====================================================================================================
+ set  pair band restricted (anchor) anchor pop                ban ban pop ban diff  ban % ban log           supportive supportive pop supportive diff supportive % supportive log
+   1     2  far         Atlanta, GA    529,110      Arlington, TX 402,134 -126,976 -24.0% -0.2744       Sacramento, CA        536,449          +7,339        +1.4%        +0.0138
+   2     1 near         Raleigh, NC    506,306        El Paso, TX 683,012 +176,706 +34.9% +0.2994             Mesa, AZ        513,656          +7,350        +1.5%        +0.0144
+   3     1  far           Miami, FL    489,812    New Orleans, LA 362,154 -127,658 -26.1% -0.3020 Colorado Springs, CO        494,743          +4,931        +1.0%        +0.0100
+   4     2 near           Omaha, NE    488,797     Fort Wayne, IN 275,203 -213,594 -43.7% -0.5744      Kansas City, MO        521,220         +32,423        +6.6%        +0.0642
+   5     3  far         Orlando, FL    333,888 Corpus Christi, TX 317,247  -16,641  -5.0% -0.0511          Anaheim, CA        341,008          +7,120        +2.1%        +0.0211
+   6     3 near      Greensboro, NC    308,667          Boise, ID 238,429  -70,238 -22.8% -0.2582       Pittsburgh, PA        307,632          -1,035        -0.3%        -0.0034
+   7     4 near          Durham, NC    305,561    Sioux Falls, SD 213,748  -91,813 -30.0% -0.3574         St. Paul, MN        306,684          +1,123        +0.4%        +0.0037
+   8     5 near         Lincoln, NE    301,522      Knoxville, TN 202,021  -99,501 -33.0% -0.4005      Jersey City, NJ        302,013            +491        +0.2%        +0.0016
+   9     4  far  Port St. Lucie, FL    268,062         Laredo, TX 269,515   +1,453  +0.5% +0.0054          Buffalo, NY        274,613          +6,551        +2.4%        +0.0241
+  10     5  far  St. Petersburg, FL    264,033         Irving, TX 257,076   -6,957  -2.6% -0.0267         Glendale, AZ        260,572          -3,461        -1.3%        -0.0132
+  11     6 near   Winston-Salem, NC    257,271        Midland, TX 147,615 -109,656 -42.6% -0.5555       Chesapeake, VA        255,332          -1,939        -0.8%        -0.0076
+  12     6  far      Cape Coral, FL    236,264       McKinney, TX 236,001     -263  -0.1% -0.0011         Richmond, VA        237,257            +993        +0.4%        +0.0042
+  13     7  far Fort Lauderdale, FL    188,677    Brownsville, TX 192,957   +4,280  +2.3% +0.0224         Glendale, CA        187,160          -1,517        -0.8%        -0.0081
+  14     7 near            Cary, NC    183,582       Meridian, ID 142,988  -40,594 -22.1% -0.2499     Newport News, VA        183,230            -352        -0.2%        -0.0019
+  15     8  far   Coral Springs, FL    138,783     Lewisville, TX 139,006     +223  +0.2% +0.0016        New Haven, CT        138,774              -9        -0.0%        -0.0001
+  16     8 near    Cedar Rapids, IA    137,935          Fargo, ND 136,275   -1,660  -1.2% -0.0121           Orange, CA        138,365            +430        +0.3%        +0.0031
+  17     9 near      High Point, NC    120,571          Nampa, ID 120,384     -187  -0.2% -0.0016           Lowell, MA        119,971            -600        -0.5%        -0.0050
+  18     9  far   Pompano Beach, FL    117,211     Richardson, TX 118,542   +1,331  +1.1% +0.0113       Las Cruces, NM        116,978            -233        -0.2%        -0.0020
+  19    10 near            Apex, NC     80,419     Rapid City, SD  80,589     +170  +0.2% +0.0021         Alhambra, CA         79,820            -599        -0.7%        -0.0075
+  20    10  far     Johns Creek, GA     80,401          Pharr, TX  80,830     +429  +0.5% +0.0053        Bethlehem, PA         79,644            -757        -0.9%        -0.0095
+  21    11 near  Council Bluffs, IA     62,680    Bentonville, AR  63,057     +377  +0.6% +0.0060         Vineland, NJ         62,703             +23        +0.0%        +0.0004
+  22    11  far      Wellington, FL     62,662     Little Elm, TX  62,727      +65  +0.1% +0.0010         Lakewood, WA         62,755             +93        +0.1%        +0.0015
+  23    12 near         Hickory, NC     45,975     Charleston, WV  46,117     +142  +0.3% +0.0031        La Mirada, CA         45,952             -23        -0.1%        -0.0005
+  24    12  far     Haines City, FL     45,973        Schertz, TX  45,978       +5  +0.0% +0.0001       Farmington, NM         46,055             +82        +0.2%        +0.0018
+  25    13  far      Carrollton, GA     27,925   Lake Jackson, TX  27,803     -122  -0.4% -0.0044      Lemon Grove, CA         27,936             +11        +0.0%        +0.0004
+  26    13 near     Thomasville, NC     27,733      Henderson, KY  27,822      +89  +0.3% +0.0032            Camas, WA         27,749             +16        +0.1%        +0.0006
+  27    14  far  Powder Springs, GA     21,004         Murphy, TX  20,985      -19  -0.1% -0.0009           Arnold, MO         20,994             -10        -0.0%        -0.0005
+  28    14 near        Carrboro, NC     20,962           Star, ID  20,874      -88  -0.4% -0.0042      Forest Lake, MN         20,952             -10        -0.0%        -0.0005
+  29    15 near         Waverly, IA     10,561      Sandpoint, ID  10,645      +84  +0.8% +0.0079          Wasilla, AK         10,556              -5        -0.0%        -0.0005
+  30    15  far       Avon Park, FL     10,514       Freeport, TX  10,508       -6  -0.1% -0.0006          Corning, NY         10,514              +0        +0.0%        +0.0000
+
+====================================================================================================
+6. Match quality (matched cities only; anchors are the reference)
+====================================================================================================
+Overall:
+ n_matches median_abs_pct max_abs_pct mean_abs_log_ratio  n_within_5pct  n_within_10pct  n_displaced  n_cap_changed
+        60          0.47%      43.70%             0.0611             50              51           12              0
+
+By environment:
+environment  n_matches median_abs_pct max_abs_pct mean_abs_log_ratio  n_within_5pct  n_within_10pct  n_displaced  n_cap_changed
+        ban         30          0.70%      43.70%             0.1148             21              21            8              0
+ supportive         30          0.32%       6.63%             0.0075             29              30            4              0
+
+By band and environment:
+stratum environment  n_matches median_abs_pct max_abs_pct mean_abs_log_ratio  n_within_5pct  n_within_10pct  n_displaced  n_cap_changed
+   near  supportive         15          0.31%       6.63%             0.0076             14              15            1              0
+   near         ban         15          1.20%      43.70%             0.1824              8               8            6              0
+    far         ban         15          0.53%      26.06%             0.0472             13              13            2              0
+    far  supportive         15          0.42%       2.44%             0.0073             15              15            3              0
+
+By environment and size third (sets 1-10, 11-20, 21-30):
+environment     size_third  n_matches median_abs_pct max_abs_pct mean_abs_log_ratio  n_within_5pct  n_within_10pct  n_displaced  n_cap_changed
+        ban  largest third         10         25.03%      43.70%             0.2549              3               3            6              0
+ supportive  largest third         10          1.35%       6.63%             0.0170              9              10            1              0
+        ban   middle third         10          0.83%      42.62%             0.0863              8               8            2              0
+ supportive   middle third         10          0.46%       0.94%             0.0049             10              10            1              0
+        ban smallest third         10          0.31%       0.80%             0.0031             10              10            0              0
+ supportive smallest third         10          0.05%       0.18%             0.0007             10              10            2              0
+
+====================================================================================================
+7. Cities per state in each environment (uncapped sample)
+====================================================================================================
+environment  n_cities  n_states top_state  top_n top_share
+        ban        30        10        TX     16       53%
+ restricted        30         5        FL     11       37%
+ supportive        30        14        CA      7       23%
+
+restricted: FL 11, NC 10, GA 4, IA 3, NE 2
+ban: TX 16, ID 5, SD 2, AR 1, IN 1, KY 1, LA 1, ND 1, TN 1, WV 1
+supportive: CA 7, VA 3, AZ 2, MN 2, MO 2, NJ 2, NM 2, NY 2, PA 2, WA 2, AK 1, CO 1, CT 1, MA 1
+
+====================================================================================================
+8. Per-state caps on matched cities
+====================================================================================================
+ cap environment  n_states top_state top_share median_abs_pct max_abs_pct  within_5pct  cap_changed
+none         ban        10     TX 16       53%          0.70%      43.70%           21            0
+none  supportive        14      CA 7       23%          0.32%       6.63%           29            0
+  10         ban        12     TX 10       33%          1.17%      43.70%           21            6
+  10  supportive        14      CA 7       23%          0.32%       6.63%           29            0
+   6         ban        13      TX 6       20%          1.83%      43.70%           21           10
+   6  supportive        14      CA 6       20%          0.32%       6.63%           29            1
+   4         ban        13      AL 4       13%          3.58%      44.42%           17           16
+   4  supportive        15      CA 4       13%          0.32%       6.63%           29            5
+   3         ban        13      AL 3       10%          5.09%      44.42%           15           18
+   3  supportive        16      CA 3       10%          0.35%       6.63%           29            6
+
+Anchors (restricted) are the same under every cap: 5 states, top state FL with 11 of 30.
+
+Cities that change under each cap (uncapped -> capped, with % difference from the anchor):
+cap  set_id environment    uncapped_city uncapped_pct        capped_city capped_pct
+ 10      20         ban        Pharr, TX       +0.53%     St. George, LA     -2.32%
+ 10      22         ban   Little Elm, TX       +0.10%   Bossier City, LA     +0.95%
+ 10      24         ban      Schertz, TX       +0.01%         Monroe, LA     +1.93%
+ 10      25         ban Lake Jackson, TX       -0.44%       Homewood, AL     +0.69%
+ 10      27         ban       Murphy, TX       -0.09%       Anniston, AL     -0.35%
+ 10      30         ban     Freeport, TX       -0.06%     Warr Acres, OK     +0.36%
+  6      12         ban     McKinney, TX       -0.11%     Huntsville, AL     -1.12%
+  6      13         ban  Brownsville, TX       +2.27%     Montgomery, AL     +3.51%
+  6      15         ban   Lewisville, TX       +0.16%        Jackson, MS     +1.74%
+  6      18         ban   Richardson, TX       +1.14%     Tuscaloosa, AL     -2.47%
+  6      20         ban        Pharr, TX       +0.53%     St. George, LA     -2.32%
+  6      22         ban   Little Elm, TX       +0.10%   Bossier City, LA     +0.95%
+  6      24         ban      Schertz, TX       +0.01%         Monroe, LA     +1.93%
+  6      25         ban Lake Jackson, TX       -0.44%       Homewood, AL     +0.69%
+  6      25  supportive  Lemon Grove, CA       +0.04%      Elk River, MN     -0.10%
+  6      27         ban       Murphy, TX       -0.09%       Anniston, AL     -0.35%
+  6      30         ban     Freeport, TX       -0.06%     Warr Acres, OK     +0.36%
+  4      10         ban       Irving, TX       -2.63%     Huntsville, AL    -11.52%
+  4      11         ban      Midland, TX      -42.62%       Meridian, ID    -44.42%
+  4      12         ban     McKinney, TX       -0.11%    Baton Rouge, LA     -5.70%
+  4      13         ban  Brownsville, TX       +2.27%     Montgomery, AL     +3.51%
+  4      14         ban     Meridian, ID      -22.11%          Fargo, ND    -25.77%
+  4      15         ban   Lewisville, TX       +0.16%        Jackson, MS     +1.74%
+  4      16         ban        Fargo, ND       -1.20%          Nampa, ID    -12.72%
+  4      17         ban        Nampa, ID       -0.16%     Evansville, IN     -3.65%
+  4      18         ban   Richardson, TX       +1.14%     Tuscaloosa, AL     -2.47%
+  4      19  supportive     Alhambra, CA       -0.74%      Bethlehem, PA     -0.96%
+  4      20         ban        Pharr, TX       +0.53%     St. George, LA     -2.32%
+  4      20  supportive    Bethlehem, PA       -0.94%      Lynchburg, VA     +1.18%
+  4      22         ban   Little Elm, TX       +0.10%   Bossier City, LA     +0.95%
+  4      23  supportive    La Mirada, CA       -0.05%     Farmington, NM     +0.17%
+  4      24         ban      Schertz, TX       +0.01%         Biloxi, MS     +5.53%
+  4      24  supportive   Farmington, NM       +0.18%       Elmhurst, IL     +0.30%
+  4      25         ban Lake Jackson, TX       -0.44%       Homewood, AL     +0.69%
+  4      25  supportive  Lemon Grove, CA       +0.04%      Elk River, MN     -0.10%
+  4      27         ban       Murphy, TX       -0.09%       Del City, OK     +0.64%
+  4      29         ban    Sandpoint, ID       +0.80%          Atoka, TN     +0.80%
+  4      30         ban     Freeport, TX       -0.06%     Warr Acres, OK     +0.36%
+  3       9         ban       Laredo, TX       +0.54%     Huntsville, AL    -12.85%
+  3      10         ban       Irving, TX       -2.63%    Baton Rouge, LA    -15.62%
+  3      11         ban      Midland, TX      -42.62%       Meridian, ID    -44.42%
+  3      12         ban     McKinney, TX       -0.11%         Mobile, AL    -15.00%
+  3      13         ban  Brownsville, TX       +2.27%     Montgomery, AL     +3.51%
+  3      14         ban     Meridian, ID      -22.11%          Fargo, ND    -25.77%
+  3      15         ban   Lewisville, TX       +0.16%        Jackson, MS     +1.74%
+  3      16         ban        Fargo, ND       -1.20%          Nampa, ID    -12.72%
+  3      16  supportive       Orange, CA       +0.31%         Warren, MI     -0.58%
+  3      17         ban        Nampa, ID       -0.16%     Evansville, IN     -3.65%
+  3      18         ban   Richardson, TX       +1.14%      Lafayette, LA     +5.20%
+  3      19  supportive     Alhambra, CA       -0.74%      Bethlehem, PA     -0.96%
+  3      20         ban        Pharr, TX       +0.53%       Bismarck, ND     -3.03%
+  3      20  supportive    Bethlehem, PA       -0.94%       Loveland, CO     +1.23%
+  3      22         ban   Little Elm, TX       +0.10%          Moore, OK     +1.51%
+  3      23  supportive    La Mirada, CA       -0.05%     Farmington, NM     +0.17%
+  3      24         ban      Schertz, TX       +0.01%         Biloxi, MS     +5.53%
+  3      24  supportive   Farmington, NM       +0.18%       Elmhurst, IL     +0.30%
+  3      25         ban Lake Jackson, TX       -0.44%          Yukon, OK     -1.11%
+  3      25  supportive  Lemon Grove, CA       +0.04%      Elk River, MN     -0.10%
+  3      27         ban       Murphy, TX       -0.09%       Del City, OK     +0.64%
+  3      28         ban         Star, ID       -0.42% Siloam Springs, AR     +1.60%
+  3      29         ban    Sandpoint, ID       +0.80%          Atoka, TN     +0.80%
+  3      30         ban     Freeport, TX       -0.06%     Winchester, TN     -0.72%
+
+====================================================================================================
+9. Flags for a human to judge
+====================================================================================================
+Far anchors more than 10% from their near partner (2):
+ pair_id   near_city  near_pop           far_city  far_pop diff_pct
+       4  Durham, NC    305561 Port St. Lucie, FL   268062   -12.3%
+       5 Lincoln, NE    301522 St. Petersburg, FL   264033   -12.4%
+
+Matches more than 10% from their anchor (9):
+ set_id stratum environment   city_name state_abbr  pop_2025  anchor_pop diff_pct
+      1     far         ban   Arlington         TX    402134      529110   -24.0%
+      2    near         ban     El Paso         TX    683012      506306   +34.9%
+      3     far         ban New Orleans         LA    362154      489812   -26.1%
+      4    near         ban  Fort Wayne         IN    275203      488797   -43.7%
+      6    near         ban       Boise         ID    238429      308667   -22.8%
+      7    near         ban Sioux Falls         SD    213748      305561   -30.0%
+      8    near         ban   Knoxville         TN    202021      301522   -33.0%
+     11    near         ban     Midland         TX    147615      257271   -42.6%
+     14    near         ban    Meridian         ID    142988      183582   -22.1%
+
+Displaced matches: the closest city went to a larger anchor first (12):
+ set_id stratum environment   city_name state_abbr  pop_2025  anchor_pop diff_pct
+      3     far         ban New Orleans         LA    362154      489812   -26.1%
+      4    near         ban  Fort Wayne         IN    275203      488797   -43.7%
+      4    near  supportive Kansas City         MO    521220      488797    +6.6%
+      6    near         ban       Boise         ID    238429      308667   -22.8%
+      7    near         ban Sioux Falls         SD    213748      305561   -30.0%
+      8    near         ban   Knoxville         TN    202021      301522   -33.0%
+     10     far         ban      Irving         TX    257076      264033    -2.6%
+     11    near         ban     Midland         TX    147615      257271   -42.6%
+     14    near         ban    Meridian         ID    142988      183582   -22.1%
+     20     far  supportive   Bethlehem         PA     79644       80401    -0.9%
+     22     far  supportive    Lakewood         WA     62755       62662    +0.1%
+     24     far  supportive  Farmington         NM     46055       45973    +0.2%
+
+Matches under 10,000 people (0):
+  none
+
+Sampled cities whose Census record is a consolidated balance or a CDP (0):
+  none
+
+restricted states that supply no anchor: SC
+  SC: largest place Charleston (159,423)
+
+States in the sample (or excluded) whose KFF note mentions litigation (12); the full notes are in results/reports/clean_kff_abortion_status_report.txt:
+  AZ [supportive]: Current gestational limit is fetal viability. On November 5, 2024, voters passed a state constitutional amendment protecting abortion up until viability, which went into effect on November 25, 2024, when the governor certified the election results. Providers filed a lawsuit challenging the state's 1...
+  GA [restricted]: Current gestational limit is 6 weeks LMP On October 7, the State Supreme Court reinstated the 6 week LMP ban that had been blocked by the Superior Court of Fulton County on September 30, 2024 while litigation is ongoing.
+  IA [restricted]: The state's 6-week LMP limit is in effect as of July 29, 2024. On June 28, 2024 the Iowa Supreme Court ruled that the State's 6-week ban, which had been temporarily blocked since July 17, 2023, could go into effect.
+  ID [ban]: State trigger law in effect on August 25, 2022, 30 days after SCOTUS judgement. A judge blocked part of the state's abortion ban on August 24, 2022, ruling that doctors cannot be prosecuted for performing abortions in medical emergencies.
+  KY [ban]: State trigger law in effect—law had initially gone into effect June 24, 2022 but was temporarily blocked by courts on June 30, 2022. Temporary stay was lifted on August 1, 2022.
+  LA [ban]: State trigger law in effect—law had initially gone into effect on June 24, 2022 but was temporarily blocked by courts on June 27, 2022. Temporary stay was lifted on July 8, 2022, and law was temporarily blocked again on July 12, 2022. Trigger ban went into effect once again on July 29, 2022.
+  MO [supportive]: Current gestational limit is fetal viability. On May 27, 2025, the State Supreme Court lifted a lower court's injunction that had blocked state abortion restrictions. On December 20, 2024, a court blocked enforcement of Missouri's ban under the state's new reproductive freedom constitutional amendme...
+  ND [ban]: State abortion ban in effect November 21, 2025. On November 21, 2025, the North Dakota Supreme Court ruled that the abortion ban is constitutional. The ban had been temporarily blocked after the North Dakota Supreme Court issued an injunction pending appeal on September 26, 2024.
+  OH [excluded]: Current gestational limit is 22 weeks LMP. The state has a 6-week LMP ban in its books that was blocked by a judge. State constitution protects the right to abortion. On November 7, 2023, voters passed a ballot measure amending the Ohio constitution to protect the right to abortion.
+  TX [ban]: Pre-Roe ban in effect—had previously been blocked by courts but State Supreme Court allowed it to go into effect on July 1, 2022. State trigger law went into effect on August 25, 2022, 30 days after SCOTUS judgement. The trigger law increases the criminal and civil penalties associated with abortion...
+  UT [excluded]: The state's 18 week LMP ban is in effect. State trigger ban temporarily blocked by courts.
+  WV [ban]: Abortion ban went into effect Sept. 16, 2022. State pre-Roe ban blocked by courts on 7/18/2022.

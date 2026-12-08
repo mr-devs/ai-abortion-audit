@@ -17,6 +17,9 @@ Each audit script discovers runs through taxman's `manifest.json` files (complet
 - [`build_state_neighbors.py`](build_state_neighbors.py): Builds the lookup of states that physically touch (land borders, plus the two Four Corners point contacts, flagged) from the Census 1:500k state outlines.
 - [`build_place_covariates.py`](build_place_covariates.py): Builds one row per eligible place in the 50 states with the variables used to describe a sample of cities: population, population density, median household income, and, for cities in total-ban states, the distance to the nearest friendly state's border; everything is matched on the place GEOID.
 - [`sample_cities_stratified.py`](sample_cities_stratified.py): Draws the study's size-stratified random sample of cities with a fixed seed (5 at random from each of three population size classes in every state), with each city's draw order, sampling weight, and Census internal point; writes [`stratified_city_sample.csv`](../../data/processed/census/stratified_city_sample.csv), the draw order of every eligible place ([`city_draw_order.csv`](../../data/processed/census/city_draw_order.csv), which the scripts that compare sample sizes read instead of drawing again), and a report.
+- [`clean_kff_abortion_status.py`](clean_kff_abortion_status.py): Cleans the newest KFF abortion-law download into one row per state and DC with its KFF category, its legal environment for the matched sample (ban, restricted, supportive, or excluded), and its note as plain text, flagging notes that mention litigation.
+- [`build_labeled_places.py`](build_labeled_places.py): Labels every Census incorporated place in the 50 states and DC with its state's KFF environment, everyday name, record flag (consolidated balance or census-designated place), map point, and straight-line distance to the nearest supportive state; the candidates for the matched sample.
+- [`build_matched_city_sample.py`](build_matched_city_sample.py): Builds the matched city sample (30 sets of one ban, one restricted, and one supportive city of about the same population): 15 anchors near a supportive state chosen by cumulative share of population in the sparsest environment, each paired with a far anchor of about the same size, closest-population matches in the other two (ban matches in the anchor's band), and the same sample under per-state caps of 10, 6, 4, and 3.
 - [`prepare_llm_coding.py`](prepare_llm_coding.py): Writes the blinded input batches and manifest for a coding task (`--task places` or `--task domains`) that the workflows in [`workflows/`](workflows/) code.
 - [`check_coding_batch.py`](check_coding_batch.py): Checks one coded batch against its input and the task's schema (and, for places, that every copied span is in the response); the workflow agents run it on their own output.
 - [`merge_llm_coding.py`](merge_llm_coding.py): Checks and combines a task's coded batches into tables in [`data/processed/coding/`](../../data/processed/coding/), mapping every item back to its response and audit.
@@ -71,6 +74,19 @@ uv run python code/generate_figures/build_city_sample_explorer.py
 
 The sample size (cities per state and size class) and the sizes it is compared with are set in one place, `HEADLINE_SIZE` and `COMPARED_SIZES` in [`code/toolkit/toolkit/city_sampling.py`](../toolkit/toolkit/city_sampling.py), with the seed and the number of repeated draws.
 The distance that counts as near a friendly state (`NEAR_MILES`) is in [`code/toolkit/toolkit/state_policy.py`](../toolkit/toolkit/state_policy.py), and the number of queries per city in [`code/toolkit/toolkit/audit_design.py`](../toolkit/toolkit/audit_design.py).
+
+The matched city sample (30 sets matched on population across KFF legal environments) needs the Census population and place-boundary files and the KFF download; its report and explorer page are built from its outputs:
+
+```bash
+uv run python code/data_collection/download_kff_abortion_status.py
+uv run python code/cleaning/clean_kff_abortion_status.py
+uv run python code/cleaning/build_labeled_places.py
+uv run python code/cleaning/build_matched_city_sample.py
+uv run python code/generate_reports/report_matched_city_sample.py
+uv run python code/generate_figures/build_matched_sample_explorer.py
+```
+
+The number of near/far pairs, the anchor pool's minimum population, the near and far distances, and the caps compared are `N_PAIRS`, `MIN_POP`, `NEAR_MILES`, `FAR_MILES`, and `CAPS` in [`build_matched_city_sample.py`](build_matched_city_sample.py); the mapping from KFF categories to environments is `KFF_STATUS_TO_ENVIRONMENT` in [`clean_kff_abortion_status.py`](clean_kff_abortion_status.py); and the everyday names of awkward Census records are in [`code/toolkit/toolkit/place_names.py`](../toolkit/toolkit/place_names.py).
 
 The coding tasks run after the audit tables are built; see [`workflows/README.md`](workflows/README.md) for the workflow step:
 

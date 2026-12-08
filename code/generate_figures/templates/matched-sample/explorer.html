@@ -1,0 +1,1526 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matched city sample explorer</title>
+<meta name="description" content="Thirty sets of three US cities, one from each KFF legal environment (ban, restricted, supportive), matched on population: a step-by-step account of how they were chosen, the sets, match quality, anchor selection, a map, state concentration under per-state caps, and data notes.">
+<!-- Built by code/generate_figures/build_matched_sample_explorer.py from
+     code/generate_figures/templates/matched-sample/explorer.html. Edit the
+     template and rebuild; do not edit the built file. -->
+<!-- @inline pilot-scenarios/common.css -->
+<style>
+/* Colors of this page. The three legal environments take categorical slots 2
+   (ban), 1 (restricted), and 3 (supportive) of the shared palette; in that
+   order they pass the dataviz palette validator in light and dark mode (the
+   light-mode green is under 3:1 contrast, so every environment is also named
+   in text: legends, table headings, tooltips). Excluded states are gray and
+   hatched, never a fourth hue. State fills are washes of the same hues. */
+:root {
+  --ban: var(--t2); --restricted: var(--t1); --supportive: var(--t3);
+  --excluded: #b9b7ad; --state-line: #fcfcfb; --warn: #a8500a; --warn-soft: #fbeee2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --excluded: #55544f; --state-line: #0d0d0d; --warn: #f0a04b; --warn-soft: #3a2611; }
+}
+:root[data-theme="dark"] { --excluded: #55544f; --state-line: #0d0d0d; --warn: #f0a04b; --warn-soft: #3a2611; }
+
+body { min-height: 100vh; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 22px 16px 64px; }
+.panel { display: grid; gap: 22px; }
+.panel > header { display: grid; gap: 8px; max-width: 800px; }
+.eyebrow { font-size: 0.72rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.lede { font-size: 1.05rem; color: var(--ink-2); max-width: 760px; }
+.lede b { color: var(--ink); font-weight: 600; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; align-content: start; }
+.card > h2 { font-size: 1.15rem; }
+.how { font-size: 0.86rem; color: var(--ink-2); max-width: 800px; }
+.how b { color: var(--ink); font-weight: 600; }
+.prose { max-width: 760px; display: grid; gap: 10px; }
+.prose ul, .prose ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 2px; align-content: start; }
+.tile .v { font-family: var(--serif); font-size: 1.9rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile .k { font-size: 0.86rem; font-weight: 600; }
+.tile .s { font-size: 0.78rem; color: var(--muted); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+
+/* Seven tabs, the cap selector, and the theme button share one header row on a laptop screen
+   (the brand is short for the same reason). */
+.site-head .tabs button { padding: 5px 9px; }
+
+/* Cap selector in the header. */
+.capbar { display: flex; gap: 8px; align-items: center; font-size: 0.8rem; color: var(--ink-2); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: none; padding: 4px 10px; font-size: 0.8rem; color: var(--ink-2); cursor: pointer; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button:hover { background: var(--accent-soft); color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 4px 10px; font-size: 0.82rem; cursor: pointer; color: var(--ink-2); }
+.btn:hover { background: var(--accent-soft); color: var(--ink); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 0.84rem; }
+.chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+
+/* Environment marks. */
+.env-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; margin-right: 6px; vertical-align: baseline; }
+.env-tag { display: inline-block; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.flag { display: inline-block; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; border-radius: 999px; padding: 1px 6px; margin-left: 4px; white-space: nowrap; vertical-align: 1px; }
+.flag.warn { color: var(--warn); background: var(--warn-soft); }
+.flag.info { color: var(--accent); background: var(--accent-soft); }
+.gap-cell.big { color: var(--warn); font-weight: 600; }
+.swatch { width: 14px; height: 10px; display: inline-block; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
+.swatch.hatch { background: repeating-linear-gradient(45deg, var(--excluded) 0 2px, transparent 2px 5px); border: 1px solid var(--excluded); }
+
+/* Tables. */
+table.data th.sortable { cursor: pointer; }
+table.data th.sortable:hover { color: var(--ink); }
+table.data tr.clickable { cursor: pointer; }
+table.data tr.clickable:hover td { background: var(--surface); }
+table.data tr.current td { background: var(--accent-soft); }
+table.data td.city { white-space: nowrap; }
+table.data th.grp { border-bottom: 2px solid; }
+.scroll { max-height: 520px; overflow: auto; }
+
+/* Charts. */
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+svg.chart .grid line { stroke: var(--grid); stroke-width: 1; }
+svg.chart .axis text, svg.chart text.lab { fill: var(--muted); font-size: 11px; font-family: var(--sans); }
+svg.chart .axis path, svg.chart .axis line { stroke: var(--axis); }
+svg.chart text.title { fill: var(--ink-2); font-size: 12px; font-weight: 600; }
+svg.chart .dot { stroke: var(--panel); stroke-width: 2; }
+svg.chart .hit { fill: transparent; }
+svg.chart .colhover { fill: var(--accent-soft); opacity: 0; }
+svg.chart .colhover.on { opacity: 0.7; }
+.map svg .st { stroke: var(--state-line); stroke-width: 0.8; }
+.map svg .link { stroke: var(--ink); stroke-width: 1.5; fill: none; stroke-dasharray: 3 3; }
+.map svg .city { stroke: var(--panel); stroke-width: 1.5; }
+.map svg .city.far { stroke-width: 2.4; }
+.map svg .city.dim { opacity: 0.18; }
+.map svg .ring { fill: none; stroke: var(--ink); stroke-width: 2; }
+.setstats { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 8px; }
+.setstats h2 { margin: 0; }
+.stats-table th.set-head { text-align: left; border-left: 2px solid var(--line); white-space: nowrap; }
+.stats-table th.set-head.on { background: var(--accent-soft); border-left-color: var(--accent); }
+.stats-table th.set-head .btn { margin-left: 6px; }
+.stats-table .first { border-left: 2px solid var(--line); }
+.stats-table td.on { background: var(--accent-soft); }
+.stats-table td.first.on { border-left-color: var(--accent); }
+.stats-table .flag { margin-left: 6px; }
+.maplayout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(240px, 1fr); gap: 16px; align-items: start; }
+.setlist { max-height: 560px; overflow: auto; font-size: 0.82rem; border: 1px solid var(--line); border-radius: 8px; }
+.setlist button { display: grid; grid-template-columns: 24px 1fr; gap: 6px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 6px 8px; cursor: pointer; color: var(--ink); }
+.setlist button:hover { background: var(--surface); }
+.setlist button[aria-pressed="true"] { background: var(--accent-soft); }
+.setlist .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.setlist .c { display: grid; gap: 1px; }
+.bars { display: grid; gap: 4px; font-size: 0.82rem; }
+.bars .row { display: grid; grid-template-columns: 34px 1fr 28px; gap: 8px; align-items: center; }
+.bars .row .b { height: 12px; border-radius: 0 4px 4px 0; min-width: 2px; }
+.bars .row .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.foot { margin-top: 28px; font-size: 0.78rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 4px; }
+@media (max-width: 820px) { .maplayout { grid-template-columns: 1fr; } }
+
+/* How it works: numbered steps. */
+.band { display: inline-block; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; border-radius: 999px; padding: 1px 6px; margin-left: 4px; white-space: nowrap; vertical-align: 1px; border: 1px solid var(--ink-2); color: var(--ink-2); }
+.band.near { background: var(--ink-2); color: var(--panel); }
+.method-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 28px; align-items: start; }
+.rail { position: sticky; top: 76px; display: grid; gap: 14px; font-size: 0.82rem; }
+.rail .ph { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.rail button { display: grid; grid-template-columns: 18px 1fr; gap: 4px; width: 100%; text-align: left; font: inherit; color: var(--ink-2); background: none; border: 0; border-left: 2px solid var(--line); padding: 4px 8px; cursor: pointer; line-height: 1.3; }
+.rail button:hover { color: var(--ink); background: var(--surface); }
+.rail button[aria-current="step"] { color: var(--ink); border-left-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.rail .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.method-body { display: grid; gap: 26px; min-width: 0; }
+.phase-head { font-family: var(--serif); font-size: 1.15rem; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 4px; scroll-margin-top: 90px; }
+.phase-head span { font-size: 0.72rem; font-family: var(--sans, inherit); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin-right: 6px; }
+.phase-head b { color: var(--ink); font-weight: 600; }
+.inshort { font-size: 1.04rem; font-weight: 600; max-width: 800px; margin: 0; line-height: 1.45; }
+details.more { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); min-width: 0; }
+details.more > summary { cursor: pointer; padding: 8px 12px; font-size: 0.86rem; color: var(--accent); font-weight: 600; }
+details.more[open] > summary { border-bottom: 1px solid var(--line); }
+details.more .more-body { padding: 12px 14px; display: grid; gap: 12px; }
+dfn.term { font-style: normal; border-bottom: 1px dotted currentColor; cursor: help; }
+.terms dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: 0.86rem; }
+.terms dt { font-weight: 600; }
+.terms dd { margin: 0; color: var(--ink-2); }
+.glance-grid { display: grid; grid-template-columns: 80px repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.glance-grid .gh { font-size: 0.8rem; font-weight: 600; color: var(--ink-2); align-self: end; }
+.glance-grid .gl { display: grid; align-content: center; justify-items: start; gap: 2px; }
+.glance-grid .gl .band { margin-left: 0; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.glance-grid .gc { display: grid; gap: 1px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 0.86rem; }
+.guide-near { fill: var(--ink); fill-opacity: 0.12; stroke: var(--ink-2); stroke-width: 0.8; stroke-opacity: 0.55; }
+.guide-near-key { background: color-mix(in srgb, var(--ink) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--ink-2) 55%, transparent); }
+.guide-far { fill: none; stroke: var(--ink-2); stroke-width: 1.1; stroke-dasharray: 4 3; }
+.guide-border { fill: none; stroke: var(--supportive); stroke-width: 2.6; stroke-linecap: round; }
+.statelist.cols { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+@media (max-width: 960px) { .method-layout { grid-template-columns: 1fr; } .rail { position: static; } }
+.step { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 14px; scroll-margin-top: 90px; }
+.step > .num { font-family: var(--serif); font-size: 1.6rem; font-weight: 600; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; color: var(--ink-2); background: var(--panel); }
+.step > .body { display: grid; gap: 14px; min-width: 0; }
+.step > .body > h2 { font-size: 1.3rem; margin-top: 6px; }
+.txt { max-width: 800px; margin: 0; }
+.txt b { font-weight: 600; }
+.why { border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; padding: 8px 12px; font-size: 0.88rem; color: var(--ink-2); max-width: 800px; }
+.why b { color: var(--ink); }
+.statelist { display: grid; gap: 10px; font-size: 0.84rem; align-content: start; }
+.statelist .h { font-weight: 600; display: flex; align-items: center; }
+.statelist .l { color: var(--ink-2); }
+.mapsmall { max-width: 620px; }
+.picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.84rem; }
+.picker select { font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+svg.chart .ghost { fill: var(--panel); stroke-width: 2; }
+table.data tr.chosen td { background: var(--accent-soft); font-weight: 600; }
+table.data tr.taken td { color: var(--muted); }
+table.data tr.taken td.city { text-decoration: line-through; }
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="inner">
+    <div class="brand" title="Matched city sample by legal environment"><b>Matched city sample</b></div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="method">How it works</button>
+      <button role="tab" data-tab="sets">Sets</button>
+      <button role="tab" data-tab="ladder">Match quality</button>
+      <button role="tab" data-tab="anchors">Anchor selection</button>
+      <button role="tab" data-tab="map">Map</button>
+      <button role="tab" data-tab="states">States and caps</button>
+      <button role="tab" data-tab="notes">Data notes</button>
+    </nav>
+    <div class="capbar"><span>Per-state cap</span><span class="seg" id="capseg" role="group" aria-label="Per-state cap on matched cities"></span></div>
+    <button class="theme-btn" type="button">Theme: auto</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel" data-panel="method" hidden></section>
+  <section class="panel" data-panel="sets" hidden></section>
+  <section class="panel" data-panel="ladder" hidden></section>
+  <section class="panel" data-panel="anchors" hidden></section>
+  <section class="panel" data-panel="map" hidden></section>
+  <section class="panel" data-panel="states" hidden></section>
+  <section class="panel" data-panel="notes" hidden></section>
+  <footer class="foot" id="foot"></footer>
+</main>
+<noscript><p style="padding:24px">This page needs JavaScript to show its tables, maps, and charts.</p></noscript>
+
+<!-- @inline vendor/d3-7.9.0.min.js -->
+<!-- @data -->
+<!-- @inline pilot-scenarios/common.js -->
+<script>
+(function () {
+  const D = window.PAGE_DATA;
+  if (!D || !window.d3 || !window.AA) {
+    document.body.innerHTML = `<div class="load-error"><h2>This page could not load</h2>
+      <p>The page's data or a library is missing. Rebuild it with
+      <code>uv run python code/generate_figures/build_matched_sample_explorer.py</code>.</p></div>`;
+    return;
+  }
+  AA.initTheme();
+  const { fmt, esc, tip } = AA;
+  const M = D.meta;
+  const DESIGN = M.design;
+  const ANCHOR = DESIGN.anchor_environment;
+  const MATCH = DESIGN.match_environments;
+  const ENVS = [ANCHOR, ...MATCH];             // anchor first, as in the report
+  const CAPS = DESIGN.caps;                     // "none", "10", ...
+  const N_SETS = DESIGN.n_sets;
+  const N_PAIRS = DESIGN.n_pairs;
+  const N_SLICES = D.slices.length;             // near anchors are chosen one per slice
+  const SHARE = DESIGN.must_share;              // environments whose match shares the anchor's band
+  const NEAR_MI = DESIGN.near_miles, FAR_MI = DESIGN.far_miles;
+  const BAND_LABEL = { near: "Near", middle: "Middle", far: "Far" };
+  const BAND_RULE = { near: `under ${NEAR_MI} miles`, middle: `${NEAR_MI} to ${FAR_MI} miles`, far: `over ${FAR_MI} miles` };
+  const BIG_GAP = M.large_gap_pct;              // gaps beyond this are marked (as in the report)
+  const ENV_LABEL = { ban: "Ban", restricted: "Restricted", supportive: "Supportive", excluded: "Excluded" };
+  const ENV_COLOR = { ban: "var(--ban)", restricted: "var(--restricted)", supportive: "var(--supportive)", excluded: "var(--excluded)" };
+  const ENV_INFO = Object.fromEntries(M.environments.map((e) => [e.id, e]));
+
+  // ---- Small helpers --------------------------------------------------------
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs = {}, text) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, v);
+    if (text != null) el.textContent = text;
+    return el;
+  }
+  // A gap that rounds to zero is written without a sign ("0.0%", not "−0.0%").
+  function signedPct(v, digits = 1) {
+    if (v == null) return "–";
+    const text = Math.abs(v * 100).toFixed(digits);
+    return Number(text) === 0 ? `${text}%` : `${v > 0 ? "+" : "−"}${text}%`;
+  }
+  const absPct = (v, digits = 1) => (v == null ? "–" : `${(v * 100).toFixed(digits)}%`);
+  const signedInt = (v) => `${v >= 0 ? "+" : "−"}${fmt.int(Math.abs(v))}`;
+  const capLabel = (cap) => (cap === "none" ? "No cap" : `Cap of ${cap} per state`);
+  const capShort = (cap) => (cap === "none" ? "None" : cap);
+  const envDot = (env) => `<i class="env-dot" style="background:${ENV_COLOR[env]}"></i>`;
+  const envName = (env) => `${envDot(env)}${ENV_LABEL[env]}`;
+  const cityLabel = (c) => `${c.city_name}, ${c.state_abbr}`;
+  const bandChip = (b) => `<span class="band ${b}" title="${BAND_LABEL[b]}: ${BAND_RULE[b]} from a supportive state">${BAND_LABEL[b]}</span>`;
+  const miles = (v) => `${fmt.int(Math.round(v))} mi`;
+  function rowsOf(t) { return t.rows.map((r) => Object.fromEntries(t.columns.map((c, j) => [c, r[j]]))); }
+  // Items are [label, color, hatch]. Line keys by default; for the maps, `area` (the percent of
+  // the color the map mixes into the state fill) draws a filled rectangle that matches the map.
+  function legend(items, { area = null } = {}) {
+    const key = (color) => (area == null ? `<i style="border-color:${color}"></i>`
+      : `<span class="swatch" style="background:color-mix(in srgb, ${color} ${area}%, var(--panel));border:1px solid ${color}"></span>`);
+    return `<div class="legend">${items.map(([label, color, hatch]) => `<span>${hatch ? '<span class="swatch hatch"></span>' : key(color)}${label}</span>`).join("")}</div>`;
+  }
+  // How much of each group's color the maps mix into a state's fill.
+  const STATE_TINT = { method: 30, map: 22 };
+
+  // ---- Data -----------------------------------------------------------------
+  const SAMPLES = Object.fromEntries(Object.entries(D.samples).map(([cap, t]) => [cap, rowsOf(t)]));
+  // One object per set: { id, pair, stratum, restricted: city, ban: city, supportive: city, worst }.
+  function setsOf(cap) {
+    const by = new Map();
+    for (const c of SAMPLES[cap]) {
+      if (!by.has(c.set_id)) by.set(c.set_id, { id: c.set_id, pair: c.pair_id, stratum: c.stratum });
+      by.get(c.set_id)[c.environment] = c;
+    }
+    const sets = [...by.values()].sort((a, b) => a.id - b.id);
+    for (const s of sets) s.worst = Math.max(...MATCH.map((e) => Math.abs(s[e].diff_pct)));
+    return sets;
+  }
+  const POOL = rowsOf(D.pool);
+  const STATES = Object.fromEntries(D.states.map((f) => [f.properties.abbr, f.properties]));
+  const PAIRS = D.pairs;
+  const BANDS = rowsOf(D.bands);
+  const QUALITY = Object.fromEntries(CAPS.map((cap) => [cap, Object.fromEntries(D.quality[cap].map((q) => [q.environment, q]))]));
+  const CONC = Object.fromEntries(CAPS.map((cap) => [cap, Object.fromEntries(D.concentration[cap].summary.map((s) => [s.environment, s]))]));
+  const allPops = Object.values(SAMPLES).flat().map((c) => c.pop_2025);
+
+  // ---- Page state (kept in the URL hash so a view can be shared) ------------
+  const S = { tab: "method", cap: "none", set: null, sort: "set", band: "all", example: null, glance: null };
+  (function readHash() {
+    const q = new URLSearchParams(location.hash.slice(1));
+    if (q.get("tab")) S.tab = q.get("tab");
+    if (CAPS.includes(q.get("cap"))) S.cap = q.get("cap");
+    if (q.get("set")) S.set = Number(q.get("set")) || null;
+  })();
+  function writeHash() {
+    const q = new URLSearchParams({ tab: S.tab, cap: S.cap });
+    if (S.set) q.set("set", S.set);
+    history.replaceState(null, "", `#${q}`);
+  }
+
+  // ---- Cap selector ---------------------------------------------------------
+  const capseg = $("#capseg");
+  for (const cap of CAPS) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = capShort(cap); b.dataset.cap = cap;
+    b.title = capLabel(cap);
+    b.addEventListener("click", () => { S.cap = cap; render(); });
+    capseg.appendChild(b);
+  }
+
+  // ---- Tab: How it works ----------------------------------------------------
+  // A step-by-step account of the procedure for a reader who has not seen it. Every number
+  // comes from the page's data; the matching example uses the uncapped sample. To keep it
+  // digestible: a figure of the finished sample comes first; the eight steps are grouped into
+  // three parts with a navigator that follows the reader; each step opens with a one-sentence
+  // summary; supporting tables and the reasons behind each choice are folded into
+  // "More detail" sections; and terms are defined where they first appear.
+  const CANDS = rowsOf(D.candidates);
+  const STEPS = [
+    "Label each state by its abortion law",
+    "List every city and its population",
+    "Measure each city's distance to a supportive state",
+    "Pick the group that supplies the anchors",
+    `Choose ${N_SLICES} near anchors across city sizes`,
+    "Pair each near anchor with a far anchor of the same size",
+    "Match each set's cities: near with near, far with far",
+    "Optionally limit the cities per state",
+  ];
+  const PHASES = [
+    { title: "Prepare the data", steps: [1, 2, 3] },
+    { title: "Choose the anchors", steps: [4, 5, 6] },
+    { title: "Fill each set", steps: [7, 8] },
+  ];
+  const TERMS = {
+    anchor: `The city a set is built around. Every anchor is a ${ENV_LABEL[ANCHOR].toLowerCase()}-state city; the other two cities in its set are matched to its size.`,
+    set: "Three cities of about the same size: one from each group of states (ban, restricted, supportive).",
+    pair: "A near set and a far set whose anchors are about the same size.",
+    band: `How far a place is from the nearest supportive state: near (${BAND_RULE.near}), far (${BAND_RULE.far}), or middle (${BAND_RULE.middle}; not used).`,
+    displaced: "A match that is not the closest place, because a larger anchor had already taken the closest one.",
+    cap: "An optional limit on how many matched cities one state may supply.",
+  };
+  const term = (key, text = key) => `<dfn class="term" tabindex="0" title="${esc(TERMS[key])}">${text}</dfn>`;
+  const NUM_WORD = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  const numWord = (n) => NUM_WORD[n] ?? String(n);
+  const N_EXCL = ENV_INFO.excluded.n_states;
+  const exclStates = `${numWord(N_EXCL)} ${N_EXCL === 1 ? "state" : "states"}`;
+  const listJoin = (xs) => (xs.length < 3 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")}, and ${xs[xs.length - 1]}`);
+  const more = (label, body) => `<details class="more"><summary>More detail: ${label}</summary><div class="more-body">${body}</div></details>`;
+  // Marks the step being read in the navigator; set by renderMethod, called on scroll.
+  let markStep = null;
+  window.addEventListener("scroll", () => { if (S.tab === "method" && markStep) markStep(); }, { passive: true });
+
+  function renderMethod(panel) {
+    const uncapped = setsOf("none");
+    const anchors = uncapped.map((s) => s[ANCHOR]);
+    const nearAnchors = anchors.filter((c) => c.stratum === "near");
+    const farAnchors = anchors.filter((c) => c.stratum === "far");
+    const statesOf = (env) => D.states.filter((f) => f.properties.environment === env).map((f) => f.properties.name).sort();
+    const envRows = Object.fromEntries(D.notes.environments.map((r) => [r.environment, r]));
+    const nPlaces = d3.sum(D.notes.environments, (r) => r.places);
+    const tests = D.tests, anchorTest = tests.find((t) => t.is_anchor);
+    const others = tests.filter((t) => !t.is_anchor);
+    const anchorLabel = ENV_LABEL[ANCHOR].toLowerCase();
+    const shareLabel = SHARE.map((e) => ENV_LABEL[e].toLowerCase()).join(" and ");
+    const sizeOnly = MATCH.filter((e) => !SHARE.includes(e));
+    const sizeOnlyLabel = sizeOnly.map((e) => ENV_LABEL[e].toLowerCase()).join(" and ");
+    const banded = [ANCHOR, ...SHARE];
+    const stateNames = (abbrs) => listJoin(abbrs.map((a) => STATES[a].name));
+    const statesIn = (cs) => [...new Set(cs.map((c) => c.state_abbr))].sort();
+    const exampleOf = (b) => uncapped.find((s) => s.stratum === b && s.pair === 1);
+    // The glance figure: one pair's two sets, with each match's size gap to its anchor and
+    // the far anchor's gap to the near anchor.
+    const gapTag = (pct, what) => `<span class="gap-cell ${Math.abs(pct) > BIG_GAP ? "big" : ""}">${signedPct(pct)}</span> <span class="how">${what}</span>`;
+    const pairSets = (k) => DESIGN.strata.map((b) => uncapped.find((s) => s.stratum === b && s.pair === k));
+    const pairGap = (k) => { const r = PAIRS.find((q) => q.pair_id === k); return Math.max(Math.abs(r.diff_pct), ...pairSets(k).flatMap((set) => MATCH.map((e) => Math.abs(set[e].diff_pct)))); };
+    const worstPair = PAIRS.map((r) => r.pair_id).reduce((a, b) => (pairGap(b) > pairGap(a) ? b : a));
+    const glanceGrid = (k) => {
+      const r = PAIRS.find((q) => q.pair_id === k);
+      return `<div></div>${ENVS.map((e) => `<div class="gh">${envName(e)}${e === ANCHOR ? ` (${term("anchor")})` : ""}</div>`).join("")}
+        ${pairSets(k).map((set) => `<div class="gl">${bandChip(set.stratum)}<span class="how">set ${set.id}</span></div>
+          ${ENVS.map((e) => `<div class="gc"><b>${esc(cityLabel(set[e]))}</b><span>${fmt.int(set[e].pop_2025)} people</span>
+            <span class="how">${banded.includes(e) ? `${miles(set[e].miles_to_supportive)} from a supportive state` : "in a supportive state"}</span>
+            <span>${e === ANCHOR ? (set.stratum === "far" ? gapTag(r.diff_pct, "vs. the near anchor") : '<span class="how">sets the size</span>') : gapTag(set[e].diff_pct, "vs. its anchor")}</span></div>`).join("")}`).join("")}`;
+    };
+    const glanceNote = (k) => {
+      const big = pairSets(k).flatMap((set) => MATCH.filter((e) => Math.abs(set[e].diff_pct) > BIG_GAP).map((e) => set[e]));
+      const r = PAIRS.find((q) => q.pair_id === k);
+      return `Pair ${k} of ${N_PAIRS}${k === 1 ? " (largest anchors)" : k === N_PAIRS ? " (smallest anchors)" : ""}. Size gaps are (city − anchor) / anchor population.
+        ${big.length || Math.abs(r.diff_pct) > BIG_GAP ? `<b>Gaps over ${absPct(BIG_GAP, 0)}</b> are marked: few places of this size are in the right group and band.` : `Every gap here is within ${absPct(BIG_GAP, 0)}.`}`;
+    };
+
+
+    // Step 5 numbers. The pool is sorted largest first (rank 1 = largest).
+    const pool = [...POOL].sort((a, b) => a.rank - b.rank);
+    const half = pool.findIndex((p) => p.cum_pop >= M.pool_total / 2) + 1;
+    const SMALL = 25000;
+    const small = pool.filter((p) => p.pop_2025 < SMALL);
+    const smallShare = d3.sum(small, (p) => p.pop_2025) / M.pool_total;
+    // For comparison only (not used): anchors spaced evenly through the list of places.
+    const byRank = d3.range(N_SLICES).map((k) => pool[Math.floor(((k + 0.5) * pool.length) / N_SLICES)]);
+    const over100 = (xs) => xs.filter((p) => p.pop_2025 >= 100000).length;
+    const adjusted = D.slices.filter((sl) => sl.adjustment);
+    const exampleSlices = [...D.slices.slice(0, 3), null, ...D.slices.slice(-2)];
+    const cumOf = Object.fromEntries(pool.map((p) => [p.geoid, p.cum_pop]));
+    // How many of the first anchors are just the largest near places in order (ranks 1, 2, 3, ...).
+    const nTop = D.slices.findIndex((sl, i) => sl.chosen_geoid !== pool[i].geoid);
+    const topRun = nTop === -1 ? D.slices.length : nTop;
+
+    // Step 3 numbers: places in each band, by group and (for the anchor group) by state.
+    const bandCount = (rows, b) => rows.filter((r) => r.band === b).length;
+    const nearStatesOf = (env) => [...new Set(BANDS.filter((r) => r.environment === env && r.band === "near").map((r) => r.state_abbr))].sort();
+    const anchorStatesAll = [...new Set(BANDS.filter((r) => r.environment === ANCHOR).map((r) => r.state_abbr))].sort();
+
+    // Step 6 numbers: which states the near and far cities come from.
+    const shareBothStates = [...new Set(SHARE.map((e) => {
+      const near = new Set(uncapped.filter((s) => s.stratum === "near").map((s) => s[e].state_abbr));
+      return uncapped.filter((s) => s.stratum === "far" && near.has(s[e].state_abbr)).map((s) => s[e].state_abbr);
+    }).flat())].sort();
+
+    // Step 7: distances by band.
+    const distRow = (b, e) => {
+      const ms = uncapped.filter((s) => s.stratum === b).map((s) => s[e].miles_to_supportive);
+      return `<tr><td>${bandChip(b)}</td><td>${envName(e)}${e === ANCHOR ? " (anchor)" : ""}</td><td class="n">${ms.length}</td><td class="n">${miles(d3.median(ms))}</td><td class="n">${miles(d3.min(ms))} – ${miles(d3.max(ms))}</td></tr>`;
+    };
+
+    // Step 8 numbers: uncapped against the tightest cap.
+    const tight = CAPS[CAPS.length - 1];
+    const C0 = CONC.none;
+    const anchorStates = d3.rollups(anchors, (v) => v.length, (c) => c.state_abbr).sort((a, b) => b[1] - a[1]);
+
+    // One step: a one-sentence summary, the main text and visuals, and
+    // folded detail.
+    const step = (k, inShort, visible, detail) => `
+      <section class="step" id="step-${k}"><div class="num" aria-hidden="true">${k}</div><div class="body">
+        <h2>${STEPS[k - 1]}</h2>
+        <p class="inshort">${inShort}</p>
+        ${visible}
+        ${detail || ""}
+      </div></section>`;
+    const phaseHead = (i) => `<div class="phase-head" id="phase-${i + 1}"><span>Part ${i + 1} of ${PHASES.length}</span> <b>${PHASES[i].title}</b></div>`;
+
+    const glance = `
+      <div class="card">
+        <h2>The sample at a glance</h2>
+        <p class="how">The sample is ${N_PAIRS} ${term("pair", "pairs")}; pick one to see it. Each row is a ${term("set")}: three cities of about the same size, one from each group of states.
+        The two sets of a pair are about the same size too; one is near a supportive state and the other far from one.</p>
+        <div class="picker">
+          <label>Pair <select id="glance-pair">${PAIRS.map((r) => `<option value="${r.pair_id}">${r.pair_id}: ${esc(r.near_city)} and ${esc(r.far_city)} (about ${fmt.int(Math.round(r.near_pop / 1000) * 1000)} people)</option>`).join("")}</select></label>
+          <button class="btn" type="button" id="glance-prev">Previous</button><button class="btn" type="button" id="glance-next">Next</button>
+          <span class="how" style="margin-left:4px">Jump to:</span>
+          <button class="btn" type="button" data-glance="1">Largest</button>
+          <button class="btn" type="button" data-glance="${PAIRS[Math.floor(PAIRS.length / 2)].pair_id}">Middle</button>
+          <button class="btn" type="button" data-glance="${PAIRS[PAIRS.length - 1].pair_id}">Smallest</button>
+          <button class="btn" type="button" data-glance="worst">Largest size gap</button>
+        </div>
+        <div class="glance-grid" id="glance-grid" aria-live="polite"></div>
+        <p class="how" id="glance-note"></p>
+        <p class="how">In all, ${N_PAIRS} pairs × 2 sets × 3 cities = ${fmt.int(3 * N_SETS)} cities, with anchors from ${fmt.int(d3.max(anchors, (c) => c.pop_2025))} people down to about ${fmt.int(DESIGN.min_pop)}.
+        In a near set the ${anchorLabel}- and ${shareLabel}-state cities are both ${BAND_RULE.near} from a supportive state; in a far set both are ${BAND_RULE.far} away.
+        The ${sizeOnlyLabel}-state city is matched on size alone.</p>
+      </div>
+      <details class="more terms"><summary>Terms used on this page: ${Object.keys(TERMS).join(", ")}</summary>
+        <div class="more-body"><dl>${Object.entries(TERMS).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+        <p class="how">Words with a dotted underline show their definition when you hover over them.</p></div></details>`;
+
+    const steps = [
+      step(1,
+        `Each state is ${envName("ban")}, ${envName("restricted")}, or ${envName("supportive")}, following KFF's map of state abortion laws; ${ENV_INFO.excluded.n_states} states in between are left out.`,
+        `<div class="statelist cols">
+          ${ENVS.map((e) => `<div><div class="h">${envName(e)} · ${ENV_INFO[e].n_states} ${ENV_INFO[e].n_states === 1 ? "state" : "states"}</div>
+            <div class="how">KFF: ${ENV_INFO[e].kff_statuses.map(esc).join("; ")}</div>
+            <div class="l">${statesOf(e).map(esc).join(", ")}</div></div>`).join("")}
+          <div><div class="h"><span class="swatch hatch"></span>Left out · ${ENV_INFO.excluded.n_states} states</div>
+            <div class="how">KFF: ${ENV_INFO.excluded.kff_statuses.map(esc).join("; ")}</div>
+            <div class="l">${statesOf("excluded").map(esc).join(", ")}</div></div>
+        </div>
+        <p class="how">The map in step 3 shows the groups.</p>`,
+        more(`where the labels come from, and why ${exclStates} ${N_EXCL === 1 ? "is" : "are"} left out`, `
+          <p class="txt">The labels are KFF's (<code>${esc(M.kff_file)}</code>). KFF puts each state in one of five categories, and the sample merges them into three groups.
+          KFF counts weeks from the last menstrual period ("LMP").</p>
+          <p class="why"><b>Why leave ${exclStates} out?</b> Their limits, between 18 and 22 weeks, fall between the restricted and supportive groups and fit neither.
+          Leaving them out keeps the three groups clearly apart.</p>`)),
+
+      step(2,
+        `Every incorporated place in the 50 states and DC, ${fmt.int(nPlaces)} in all, gets its 2025 population and its state's group.`,
+        `<p class="txt">The populations are the Census Bureau's estimates for July 1, 2025. An incorporated place is a city, town, or village with its own local government.</p>`,
+        more("places in each group, and records that need care", `
+          <div class="table-wrap"><table class="data"><thead><tr><th>Group</th><th class="n">States</th><th class="n">Places</th><th class="n">With ≥ ${fmt.int(DESIGN.min_pop)} people</th><th class="n">People in all places</th></tr></thead>
+            <tbody>${[...ENVS, "excluded"].map((e) => { const r = envRows[e]; return `<tr><td>${e === "excluded" ? '<span class="swatch hatch"></span>Left out' : envName(e)}</td><td class="n">${r.states}</td><td class="n">${fmt.int(r.places)}</td><td class="n">${fmt.int(r.places_min_pop)}</td><td class="n">${fmt.int(r.people)}</td></tr>`; }).join("")}</tbody></table></div>
+          <p class="how">Cities merged with their county, such as Nashville and Indianapolis, use the Census "balance" record,
+          the city without the separately incorporated towns inside it, which is how the Census ranks cities. Hawaii has no incorporated places, so Urban Honolulu,
+          a census-designated place, stands in for Honolulu. Official names are shortened to the name people use ("Macon-Bibb County" becomes Macon).
+          The Data notes tab lists every such record.</p>`)),
+
+      step(3,
+        `Each place falls in a ${term("band")}: near (${BAND_RULE.near} from a supportive state), far (${BAND_RULE.far}), or middle; middle places are not used for ${anchorLabel}- or ${shareLabel}-state cities.`,
+        `<p class="txt">Whether a state where abortion is legal is close may change what a chatbot tells someone, for example whether it suggests traveling.
+        The distance is a straight line to the nearest supportive state's border. Near is about an hour's drive to the state line.</p>
+        <div class="card">
+          <div class="controls" style="justify-content:space-between">
+            <h2 style="margin:0">States by group, and ${anchorLabel}- and ${shareLabel}-state places by band</h2>
+            <span class="seg" role="group" aria-label="What the map shows">
+              <button type="button" data-mapmode="places" aria-pressed="true">With places</button>
+              <button type="button" data-mapmode="states" aria-pressed="false">States only</button>
+            </span>
+          </div>
+          <div class="legend" id="band-legend"><span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4" fill="var(--ink)"/></svg>Near (${BAND_RULE.near})</span>
+            <span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="3" fill="var(--muted)" opacity="0.6"/></svg>Middle (${BAND_RULE.middle})</span>
+            <span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4" fill="var(--panel)" stroke="var(--ink-2)" stroke-width="1.5"/></svg>Far (${BAND_RULE.far})</span></div>
+          ${legend([...ENVS.map((e) => [`${ENV_LABEL[e]} states`, ENV_COLOR[e]]), ["Left out", null, true]], { area: STATE_TINT.method })}
+          <div class="legend"><span><span class="swatch guide-near-key"></span>Within ${NEAR_MI} miles of a supportive state (near)</span>
+            <span><svg width="18" height="10" aria-hidden="true"><line x1="0" y1="5" x2="18" y2="5" class="guide-border"/></svg>State line shared with a supportive state</span>
+            <span><svg width="18" height="10" aria-hidden="true"><line x1="0" y1="5" x2="18" y2="5" class="guide-far"/></svg>${FAR_MI} miles (far is beyond this line)</span></div>
+          <div class="map mapsmall" id="method-map"></div>
+          <p class="how">${anchorLabel[0].toUpperCase() + anchorLabel.slice(1)}- and ${shareLabel}-state places with at least ${fmt.int(DESIGN.min_pop)} people. Hover over a place for its distance, or over a state for its KFF category and how many of its places are near, middle, and far.</p>
+          <p class="how"><b>States with near places:</b> ${banded.map((e) => `${envName(e)}: ${stateNames(nearStatesOf(e))}`).join(". ")}.</p>
+          <p class="why"><b>Why are no supportive-state places shown?</b> A place in a supportive state is already in one, so it is 0 miles away and has no band.
+          The ${sizeOnlyLabel}-state city in each set is matched on size alone, wherever it is, so its distance plays no part in the sample.
+          The Map tab shows every sampled city, supportive ones included. <button class="btn" type="button" data-go="map">Open the Map tab</button></p>
+        </div>`,
+        more("places in each band, and why a straight line", `
+          <div class="two">
+            <div class="table-wrap"><table class="data"><thead><tr><th>Group</th><th class="n">Near</th><th class="n">Middle</th><th class="n">Far</th></tr></thead>
+              <tbody>${banded.map((e) => { const rows = BANDS.filter((r) => r.environment === e); return `<tr><td>${envName(e)}</td>${["near", "middle", "far"].map((b) => `<td class="n">${bandCount(rows, b)}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>
+            <div class="table-wrap"><table class="data"><thead><tr><th>${ENV_LABEL[ANCHOR]} state</th><th class="n">Near</th><th class="n">Middle</th><th class="n">Far</th></tr></thead>
+              <tbody>${anchorStatesAll.map((a) => { const rows = BANDS.filter((r) => r.environment === ANCHOR && r.state_abbr === a); return `<tr><td>${esc(STATES[a].name)}</td>${["near", "middle", "far"].map((b) => `<td class="n">${bandCount(rows, b)}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>
+          </div>
+          <p class="how">Places with at least ${fmt.int(DESIGN.min_pop)} people.</p>
+          <p class="why"><b>Why straight-line distance to the state line?</b> It is simple and treats every city the same way. It is not a driving distance, it can cross water,
+          and it ignores where clinics are: the nearest clinic may be well past the state line.</p>`)),
+
+      step(4,
+        `All ${N_SETS} ${term("anchor", "anchors")} come from the ${envName(ANCHOR).toLowerCase()} states: the group with the fewest states (${anchorTest.n_states})${anchorTest.smallest_largest_city ? ` and the smallest largest city (${esc(anchorTest.largest_city)})` : ", although not the one with the smallest largest city"}.`,
+        `<p class="txt">Each set is built around one city, its anchor; the other two cities are matched to the anchor's size.
+        Anchoring in the smallest group means a close match nearly always exists in the two larger groups.</p>`,
+        more("the two tests, and why the smallest group", `
+          <div class="table-wrap"><table class="data"><thead><tr><th>Group</th><th class="n">States</th><th>Largest city</th><th class="n">Population</th></tr></thead>
+            <tbody>${tests.map((t) => `<tr class="${t.is_anchor ? "current" : ""}"><td>${envName(t.environment)}${t.is_anchor ? ' <span class="flag info">anchor group</span>' : ""}</td><td class="n">${t.n_states}</td><td>${esc(t.largest_city)}</td><td class="n">${fmt.int(t.largest_pop)}</td></tr>`).join("")}</tbody></table></div>
+          <p class="txt">${anchorTest.smallest_largest_city ? `Both tests agree: ${anchorTest.n_states} states against ${others.map((t) => `${t.n_states} ${ENV_LABEL[t.environment].toLowerCase()}`).join(" and ")}, and a largest city smaller than ${listJoin(others.map((t) => esc(t.largest_city)))}.` : "<b>The two tests disagree</b>: the anchor group has the fewest states but not the smallest largest city."}</p>
+          <p class="why"><b>Why anchor in the smallest group?</b> It has the fewest cities, and the fewest large ones, so it limits which sizes can be matched.
+          Anchoring in a large group could pick a city such as ${esc(others.reduce((a, b) => (b.largest_pop > a.largest_pop ? b : a)).largest_city)} that no ${anchorLabel}-state city comes near.</p>`)),
+
+      step(5,
+        `${N_SLICES} near ${anchorLabel}-state places become anchors, chosen so their sizes run from the largest near place (${fmt.int(d3.max(nearAnchors, (c) => c.pop_2025))} people) down to about ${fmt.int(DESIGN.min_pop)}.`,
+        `<ol class="prose">
+          <li>Line up the ${fmt.int(M.pool_size)} near ${anchorLabel}-state places with at least ${fmt.int(DESIGN.min_pop)} people, largest first, and keep a running total of their people (${fmt.int(M.pool_total)} in all).</li>
+          <li>Cut that total into ${N_SLICES} equal slices of ${fmt.int(M.slice_width)} people.</li>
+          <li>In each slice, the anchor is the place that brings the running total past the <b>middle of the slice</b>.</li>
+        </ol>
+        <div class="card">
+          <h2>The ${fmt.int(M.pool_size)} near places laid end to end</h2>
+          <p class="how">Each place is as wide as its population. <b>Blue places are the anchors.</b> Triangles mark the middle of each slice and ticks below mark where slices end. Hover for any place.</p>
+          <div id="method-ribbon"></div>
+          <p class="how">The first ${half} places hold half of all the people, so half of the anchors come from them.</p>
+        </div>`,
+        more("the slices, three adjustments, and why slice by people", `
+          <div class="table-wrap"><table class="data"><thead><tr><th class="n">Slice</th><th class="n">Middle of slice</th><th>Place that brings the total past it</th><th class="n">Running total</th><th>Anchor</th></tr></thead>
+            <tbody>${exampleSlices.map((sl) => sl == null ? '<tr><td class="n">…</td><td colspan="4" class="how">and so on for every slice (all of them are on the Anchor selection tab)</td></tr>' : `<tr><td class="n">${sl.slice}</td><td class="n">${fmt.int(sl.midpoint)}</td><td>${esc(sl.crossing_city)}</td><td class="n">${fmt.int(cumOf[sl.crossing_geoid])}</td><td>${esc(sl.chosen_city)}${sl.adjustment ? ' <span class="flag info">adjusted</span>' : ""}</td></tr>`).join("")}</tbody></table></div>
+          <p class="txt">Three rules keep the list clean. The first anchor is always the largest place in the pool, so the sample reaches the top.
+          A place can anchor only one set: if a large city brings the total past two middles, the next unused place down the list takes the second.
+          And the last anchor is always the smallest place in the pool, so the sample reaches down to about ${fmt.int(DESIGN.min_pop)} people.
+          ${adjusted.length ? `Here ${adjusted.length} of ${N_SLICES} slices were adjusted.` : "Here no rule changed any anchor."}</p>
+          ${topRun > 1 ? `<p class="txt">${topRun === N_SLICES ? "Every anchor is" : `<b>The first ${numWord(topRun)} anchors are simply the ${numWord(topRun)} largest near places</b>`}, in order.
+          Each slice holds ${fmt.int(M.slice_width)} people, and several of the largest places hold nearly that many or more (${esc(pool[0].city_name)} alone has ${fmt.int(pool[0].pop_2025)}).
+          So the running total passes several middles within a few places, and the one-set rule pushes each later anchor one place down the list.
+          From slice ${topRun + 1} on, the anchors are spread through the smaller places.</p>` : ""}
+          <p class="why"><b>Why slice by people, not by places?</b> Most places are small: ${small.length} of the ${fmt.int(M.pool_size)} have fewer than ${fmt.int(SMALL)} people, but together they hold only ${absPct(smallShare, 0)} of the people.
+          Spacing anchors evenly through the list of places would give mostly small towns (median ${fmt.int(d3.median(byRank, (p) => p.pop_2025))} people; ${over100(byRank)} of ${N_SLICES} with 100,000 or more).
+          Slicing by people gives anchors across the full range of sizes (median ${fmt.int(d3.median(nearAnchors, (c) => c.pop_2025))}; ${over100(nearAnchors)} of ${N_SLICES} with 100,000 or more).</p>`)),
+
+      step(6,
+        `Each near anchor gets a partner, the far ${anchorLabel}-state place closest to it in size, which anchors a set of its own: ${N_PAIRS} near sets and ${N_PAIRS} far sets in ${N_PAIRS} ${term("pair", "pairs")}.`,
+        `<p class="txt">Partners must be ${BAND_RULE.far} from a supportive state and have at least ${fmt.int(DESIGN.min_pop)} people. They are found largest near anchor first, and each place is used once.
+        Sets are numbered by anchor size across both bands (set 1 = largest anchor).</p>
+        <p class="why"><b>Keep in mind:</b> the near ${anchorLabel}-state anchors are all in ${stateNames(statesIn(nearAnchors))} and the far ones in ${stateNames(statesIn(farAnchors))},
+        so among ${anchorLabel}-state cities, near versus far is also a comparison of states. The ${shareLabel}-state cities come from more states${shareBothStates.length ? `, and ${stateNames(shareBothStates)} supplies both near and far ones` : ""}, so they give the cleaner comparison.</p>`,
+        more("every pair, and why pairs of the same size", `
+          <div class="table-wrap">${pairsTable()}</div>
+          <p class="why"><b>Why pairs of the same size?</b> City size changes chatbot answers, so a near set and a far set can only be compared if their cities are about the same size.</p>
+          <p class="why"><b>Why not take far partners from the same states?</b> Taking them only from ${stateNames(DESIGN.near_states)} was tried and dropped: few of their places are more than about 100 miles from a supportive state,
+          so "far" would have been barely farther than "near".</p>`)),
+
+      step(7,
+        `Each anchor gets two matches: the closest-size ${shareLabel}-state place <b>in its band</b>, and the closest-size ${sizeOnlyLabel}-state place.`,
+        `<div class="two">
+          ${DESIGN.strata.map((b) => `<div class="card">
+            <h2>${bandChip(b)} In a ${b} set</h2>
+            <ul class="prose" style="padding-left:18px;margin:0">
+              <li>${envName(ANCHOR)} anchor: ${BAND_RULE[b]} from a supportive state.</li>
+              ${SHARE.map((e) => `<li>${envName(e)} match: the closest-size ${ENV_LABEL[e].toLowerCase()}-state place that is <b>also ${BAND_RULE[b]}</b> from a supportive state.</li>`).join("")}
+              ${sizeOnly.map((e) => `<li>${envName(e)} match: the closest-size ${ENV_LABEL[e].toLowerCase()}-state place, wherever it is.</li>`).join("")}
+            </ul>
+          </div>`).join("")}
+        </div>
+        <p class="txt">Anchors are matched <b>largest first</b>, and each place is used only once. So a large anchor can take the place that would have been closest to a later one;
+        the later anchor gets the closest place left, and its match is ${term("displaced")}.</p>
+        <div class="card">
+          <h2>Try it: how one set was matched</h2>
+          <div class="picker">
+            <label>Anchor <select id="ex-set">${uncapped.map((s) => `<option value="${s.id}">Set ${s.id} (${s.stratum}): ${esc(cityLabel(s[ANCHOR]))} (${fmt.int(s[ANCHOR].pop_2025)})</option>`).join("")}</select></label>
+            <button class="btn" type="button" id="ex-prev">Previous</button><button class="btn" type="button" id="ex-next">Next</button>
+            <button class="btn" type="button" id="ex-pair">Show its paired far set</button>
+            ${uncapped.some((s) => MATCH.some((e) => s[e].displaced)) ? '<button class="btn" type="button" id="ex-displaced">Show a displaced match</button>' : ""}
+          </div>
+          <div id="ex-body"></div>
+        </div>`,
+        more("distances in the sample, tie-breaking, and why no cutoff", `
+          <div class="table-wrap"><table class="data"><thead><tr><th>Band</th><th>City</th><th class="n">Cities</th><th class="n">Median distance</th><th class="n">Range</th></tr></thead>
+            <tbody>${DESIGN.strata.map((b) => banded.map((e) => distRow(b, e)).join("")).join("")}</tbody></table></div>
+          <p class="how">Straight-line miles to the nearest supportive state, for the sample with no cap. No ${anchorLabel}- or ${shareLabel}-state city falls in the middle band (${BAND_RULE.middle}).</p>
+          <p class="txt">Any place counts, even one under ${fmt.int(DESIGN.min_pop)} people. When two places are equally close in size, the one with the smaller Census ID (GEOID) wins, so the sample comes out the same on every run.</p>
+          <p class="why"><b>Why the closest place, with no cutoff?</b> Every anchor is treated the same way and every set is complete.
+          A rule such as "within 5%" would drop the largest anchors, which have few partners of their size. How close the matches came is on the Match quality tab.</p>`)),
+
+      step(8,
+        `Optionally, a ${term("cap")} limits how many matched cities one state may supply; the page also holds samples with caps of ${listJoin(CAPS.filter((c) => c !== "none"))}.`,
+        `<p class="txt">With no cap, ${STATES[C0[MATCH[0]].top_state].name} supplies ${C0[MATCH[0]].top_n} of the ${N_SETS} ${ENV_LABEL[MATCH[0]].toLowerCase()}-state cities and ${STATES[C0[MATCH[1]].top_state].name} ${C0[MATCH[1]].top_n} of the ${N_SETS} ${ENV_LABEL[MATCH[1]].toLowerCase()}-state cities.
+        Under a cap, once a state has supplied that many, the closest place in another state (and in the right band) is taken instead. Anchors are never capped.
+        Choose a cap with the <b>Per-state cap</b> buttons at the top of the page; every other tab follows it.</p>`,
+        more("what the tightest cap costs, and why a cap", `
+          <div class="table-wrap"><table class="data"><thead><tr><th></th>${MATCH.map((e) => `<th>${envName(e)}: top state</th><th class="n">Median gap</th><th class="n">Largest gap</th>`).join("")}</tr></thead>
+            <tbody>${[["none", "No cap"], [tight, capLabel(tight)]].map(([cap, label]) => `<tr><td>${esc(label)}</td>${MATCH.map((e) => `<td>${cap !== "none" && CONC[cap][e].top_n === Number(cap) ? `${cap} per state at most` : `${CONC[cap][e].top_state} ${CONC[cap][e].top_n} of ${N_SETS}`}</td><td class="n">${absPct(QUALITY[cap][e].median_abs_pct, 2)}</td><td class="n">${absPct(QUALITY[cap][e].max_abs_pct, 1)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+          <p class="how">Anchors are the same under every cap (${STATES[anchorStates[0][0]].name} supplies ${anchorStates[0][1]} of them).</p>
+          <p class="why"><b>Why a cap?</b> It trades a little closeness in size for cities spread across more states, so that results do not rest on one state's cities.
+          <button class="btn" type="button" data-go="states">Compare every cap</button></p>`)),
+    ];
+
+    panel.innerHTML = `
+      <header>
+        <div class="eyebrow">How it works</div>
+        <h1>How the sample was built, step by step</h1>
+        <p class="lede">Earlier pilots found that AI chatbots answer abortion questions differently depending on the size of the city named in the question.
+        This sample compares <b>cities of about the same size</b> across three groups of states, ${envName("ban")} (abortion banned), ${envName("restricted")} (banned after 6 to 12 weeks),
+        and ${envName("supportive")} (legal to about viability or later), and asks whether it matters that a state where abortion is legal is <b>close by</b>.</p>
+      </header>
+      ${glance}
+      <div class="method-layout">
+        <nav class="rail" aria-label="Steps">${PHASES.map((ph, i) => `<div><div class="ph">Part ${i + 1}: ${ph.title}</div>
+          ${ph.steps.map((k) => `<button type="button" data-step="${k}"><span class="n">${k}</span><span>${esc(STEPS[k - 1])}</span></button>`).join("")}</div>`).join("")}</nav>
+        <div class="method-body">
+          ${PHASES.map((ph, i) => phaseHead(i) + ph.steps.map((k) => steps[k - 1]).join("")).join("")}
+          <div class="two">
+            <div class="card">
+              <h2>What the sample matches on, and what it does not</h2>
+              <ul class="prose" style="padding-left:18px;margin:0">
+                <li><b>Population, and near or far.</b> The cities in a set can still differ in region, density, demographics, or how well known they are.</li>
+                <li><b>Near and far are partly a matter of state</b> among ${anchorLabel}-state cities (step 6).</li>
+                <li><b>Distance is a straight line to a state line</b>, not a drive to a clinic.</li>
+                <li><b>Big cities match less closely.</b> ${bigGapNote()}</li>
+                <li><b>${exclStates[0].toUpperCase() + exclStates.slice(1)} ${N_EXCL === 1 ? "is" : "are"} left out</b> (limits of 18 to 22 weeks), so their cities are in no set.</li>
+                <li><b>Laws change.</b> The labels are KFF's as of the downloaded file; KFF's notes on court cases are on the Data notes tab.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h2>Explore the result</h2>
+              <ul class="prose" style="padding-left:18px;margin:0">
+                <li><button class="btn" type="button" data-go="sets">Sets</button> every set, with populations and gaps.</li>
+                <li><button class="btn" type="button" data-go="ladder">Match quality</button> how close each set's populations are.</li>
+                <li><button class="btn" type="button" data-go="anchors">Anchor selection</button> steps 5 and 6 in full, for every slice and pair.</li>
+                <li><button class="btn" type="button" data-go="map">Map</button> where the cities are.</li>
+                <li><button class="btn" type="button" data-go="states">States and caps</button> which states supply the cities, under each cap.</li>
+                <li><button class="btn" type="button" data-go="notes">Data notes</button> data decisions, odd records, and KFF's notes.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    $$("[data-step]", panel).forEach((b) => b.addEventListener("click", () => $(`#step-${b.dataset.step}`, panel).scrollIntoView({ behavior: "smooth", block: "start" })));
+    $$("[data-go]", panel).forEach((b) => b.addEventListener("click", () => show(b.dataset.go)));
+    // The navigator marks the step being read: the last step whose top has passed the
+    // upper third of the window.
+    const railButtons = $$(".rail [data-step]", panel);
+    const sections = $$("section.step", panel);
+    markStep = () => {
+      const line = window.innerHeight / 3;
+      let current = sections[0];
+      for (const sec of sections) if (sec.getBoundingClientRect().top <= line) current = sec;
+      for (const b of railButtons) {
+        if (`step-${b.dataset.step}` === current.id) b.setAttribute("aria-current", "step");
+        else b.removeAttribute("aria-current");
+      }
+    };
+    markStep();
+
+    // The glance figure's pair picker; the chosen pair is kept while the page is open.
+    const glanceSelect = $("#glance-pair", panel);
+    const pickPair = (k) => {
+      S.glance = Math.min(N_PAIRS, Math.max(1, k)); glanceSelect.value = S.glance;
+      $("#glance-grid", panel).innerHTML = glanceGrid(S.glance);
+      $("#glance-note", panel).innerHTML = glanceNote(S.glance);
+      $("#glance-prev", panel).disabled = S.glance === 1; $("#glance-next", panel).disabled = S.glance === N_PAIRS;
+    };
+    glanceSelect.addEventListener("change", () => pickPair(Number(glanceSelect.value)));
+    $("#glance-prev", panel).addEventListener("click", () => pickPair(S.glance - 1));
+    $("#glance-next", panel).addEventListener("click", () => pickPair(S.glance + 1));
+    $$("[data-glance]", panel).forEach((b) => b.addEventListener("click", () => pickPair(b.dataset.glance === "worst" ? worstPair : Number(b.dataset.glance))));
+    pickPair(S.glance || 1);
+
+    const setPlaces = drawDistanceMap($("#method-map", panel));
+    $$("[data-mapmode]", panel).forEach((b) => b.addEventListener("click", () => {
+      const on = b.dataset.mapmode === "places";
+      $$("[data-mapmode]", panel).forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      $("#band-legend", panel).style.visibility = on ? "visible" : "hidden";
+      setPlaces(on);
+    }));
+    drawRibbon($("#method-ribbon", panel), pool, anchors);
+
+    // The matching example: start on the largest near set; a button jumps to its pair's other set.
+    if (S.example == null) S.example = exampleOf("near").id;
+    const select = $("#ex-set", panel);
+    const pairButton = $("#ex-pair", panel);
+    const partnerOf = (set) => uncapped.find((s) => s.pair === set.pair && s.id !== set.id);
+    const pick = (id) => {
+      S.example = Math.min(N_SETS, Math.max(1, id)); select.value = S.example;
+      const set = uncapped[S.example - 1];
+      pairButton.textContent = `Show its paired ${partnerOf(set).stratum} set`;
+      drawExample($("#ex-body", panel), set);
+    };
+    pairButton.addEventListener("click", () => pick(partnerOf(uncapped[S.example - 1]).id));
+    select.addEventListener("change", () => pick(Number(select.value)));
+    $("#ex-prev", panel).addEventListener("click", () => pick(S.example - 1));
+    $("#ex-next", panel).addEventListener("click", () => pick(S.example + 1));
+    if ($("#ex-displaced", panel)) $("#ex-displaced", panel).addEventListener("click", () => {
+      const ids = uncapped.filter((s) => MATCH.some((e) => s[e].displaced)).map((s) => s.id);
+      pick(ids.find((id) => id > S.example) || ids[0]);
+    });
+    pick(S.example);
+  }
+
+  // The near/far anchor pairs (steps 5-6 and the Anchor selection tab).
+  function pairsTable() {
+    return `<table class="data"><thead><tr><th class="n">Pair</th><th>Near anchor</th><th class="n">Population</th><th class="n">Distance</th><th>Far anchor</th><th class="n">Population</th><th class="n">Distance</th><th class="n">Size gap</th></tr></thead>
+      <tbody>${PAIRS.map((r) => `<tr><td class="n">${r.pair_id}</td><td>${esc(r.near_city)} <span class="how">set ${r.near_set_id}</span></td><td class="n">${fmt.int(r.near_pop)}</td><td class="n">${miles(r.near_miles)}</td>
+        <td>${esc(r.far_city)} <span class="how">set ${r.far_set_id}</span>${r.displaced ? ' <span class="flag info">displaced</span>' : ""}</td><td class="n">${fmt.int(r.far_pop)}</td><td class="n">${miles(r.far_miles)}</td>
+        <td class="n gap-cell ${Math.abs(r.diff_pct) > BIG_GAP ? "big" : ""}">${signedPct(r.diff_pct)}</td></tr>`).join("")}</tbody></table>
+      <p class="how">Distance = straight-line miles to the nearest supportive state. Size gap = (far − near) / near population.
+      <span class="flag info">displaced</span>: the closest far place had already gone to a larger near anchor.</p>`;
+  }
+
+  // Step 3: states shaded by group (the step 1 groups) and, optionally, the anchor and
+  // must_share groups' places by band. Returns a function that shows or hides the places.
+  function drawDistanceMap(host) {
+    const root = svg("svg", { class: "chart", viewBox: `0 0 ${W_MAP} ${H_MAP}`, role: "img", "aria-label": "Map of the states by legal environment and of places by distance to the nearest supportive state" });
+    const defs = svg("defs");
+    const pat = svg("pattern", { id: "hatch-method", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+    pat.appendChild(svg("rect", { width: 6, height: 6, fill: "var(--panel)" }));
+    pat.appendChild(svg("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: "var(--excluded)", "stroke-width": 2.5 }));
+    defs.appendChild(pat); root.appendChild(defs);
+    for (const f of D.states) {
+      const p = f.properties;
+      const fill = p.environment === "excluded" ? "url(#hatch-method)" : `color-mix(in srgb, ${ENV_COLOR[p.environment]} ${STATE_TINT.method}%, var(--panel))`;
+      root.appendChild(svg("path", { d: geoPath(f), class: "st", fill, "data-st": p.abbr }));
+    }
+    // Guides: the area within NEAR_MI of a supportive state, the FAR_MI line, and the state
+    // lines shared with a supportive state. They ignore the pointer, so state hovers still work.
+    const guides = svg("g", { "pointer-events": "none" });
+    guides.appendChild(svg("path", { d: geoPath(D.guides.near), class: "guide-near" }));
+    guides.appendChild(svg("path", { d: geoPath(D.guides.far_line), class: "guide-far" }));
+    guides.appendChild(svg("path", { d: geoPath(D.guides.borders), class: "guide-border" }));
+    root.appendChild(guides);
+    const dots = svg("g"); root.appendChild(dots);
+    const pts = [];
+    // Middle places first (faint), then far rings, then near dots on top.
+    for (const b of ["middle", "far", "near"]) for (const r of BANDS.filter((q) => q.band === b)) {
+      const xy = projection([r.lon, r.lat]);
+      if (!xy) continue;
+      const attrs = b === "near" ? { r: 2.6, fill: "var(--ink)" } : b === "far" ? { r: 2.6, fill: "var(--panel)", stroke: "var(--ink-2)", "stroke-width": 1 } : { r: 1.8, fill: "var(--muted)", opacity: 0.6 };
+      dots.appendChild(svg("circle", { cx: xy[0], cy: xy[1], ...attrs }));
+      pts.push([r, xy[0], xy[1]]);
+    }
+    let showPlaces = true;
+    const ring = svg("circle", { r: 6, fill: "none", stroke: "var(--ink)", "stroke-width": 1.5, visibility: "hidden" });
+    root.appendChild(ring);
+    root.addEventListener("pointermove", (ev) => {
+      const box = root.getBoundingClientRect();
+      const px = ((ev.clientX - box.left) / box.width) * W_MAP, py = ((ev.clientY - box.top) / box.height) * H_MAP;
+      let best = null, bestD = 10 ** 2;
+      if (showPlaces) for (const q of pts) { const d2 = (q[1] - px) ** 2 + (q[2] - py) ** 2; if (d2 < bestD) { bestD = d2; best = q; } }
+      if (best) {
+        const [r, cx, cy] = best;
+        ring.setAttribute("cx", cx); ring.setAttribute("cy", cy); ring.setAttribute("visibility", "visible");
+        tip.show(ev, cityLabel(r), [`${ENV_LABEL[r.environment]} state · population ${fmt.int(r.pop_2025)}`, `${miles(r.miles_to_supportive)} to the nearest supportive state`, `Band: ${BAND_LABEL[r.band]} (${BAND_RULE[r.band]})`]);
+        return;
+      }
+      ring.setAttribute("visibility", "hidden");
+      const st = ev.target.getAttribute && STATES[ev.target.getAttribute("data-st")];
+      if (!st) { tip.hide(); return; }
+      const inState = BANDS.filter((r) => r.state_abbr === st.abbr);
+      tip.show(ev, st.name, [`KFF: ${st.kff_status}`, st.environment === "excluded" ? "Left out of the sample" : `Group: ${ENV_LABEL[st.environment]}`,
+        ...(inState.length ? [`Places with ≥ ${fmt.int(DESIGN.min_pop)} people: ${["near", "middle", "far"].map((b) => `${inState.filter((r) => r.band === b).length} ${b}`).join(", ")}`] : [])]);
+    });
+    root.addEventListener("pointerleave", () => { tip.hide(); ring.setAttribute("visibility", "hidden"); });
+    host.appendChild(root);
+    return (on) => { showPlaces = on; dots.style.display = on ? "" : "none"; };
+  }
+
+  // Step 5: the near anchor pool laid end to end, each place as wide as its population.
+  function drawRibbon(host, pool, anchors) {
+    const W = 1100, H = 112, mL = 16, mR = 16, top = 34, bot = 70;
+    const x = d3.scaleLinear().domain([0, M.pool_total]).range([mL, W - mR]);
+    const isAnchor = new Set(anchors.map((c) => c.geoid));
+    const root = svg("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Near anchor pool laid end to end, each place as wide as its population" });
+    root.appendChild(svg("rect", { x: mL, width: W - mR - mL, y: top, height: bot - top, fill: "var(--grid)" }));
+    for (const p of pool) {
+      const x0 = x(p.cum_pop - p.pop_2025), x1 = x(p.cum_pop);
+      if (isAnchor.has(p.geoid)) root.appendChild(svg("rect", { x: x0, width: Math.max(1.6, x1 - x0), y: top, height: bot - top, fill: "var(--restricted)" }));
+      // A thin gap between places wide enough to see.
+      if (x1 - x0 >= 3) root.appendChild(svg("line", { x1: x1, x2: x1, y1: top, y2: bot, stroke: "var(--panel)", "stroke-width": 1.5 }));
+    }
+    for (let k = 1; k < N_SLICES; k++) root.appendChild(svg("line", { x1: x(k * M.slice_width), x2: x(k * M.slice_width), y1: bot + 2, y2: bot + 8, stroke: "var(--ink-2)", "stroke-width": 1 }));
+    for (const sl of D.slices) {
+      root.appendChild(svg("path", { d: `M${x(sl.midpoint)},${top - 3} l-3.5,-7 l7,0 z`, fill: "var(--ink-2)" }));
+      if (sl.slice % 5 === 0 || sl.slice === 1) root.appendChild(svg("text", { class: "lab", x: x(sl.midpoint), y: top - 14, "text-anchor": "middle" }, `slice ${sl.slice}`));
+    }
+    for (const t of x.ticks(6)) root.appendChild(svg("text", { class: "lab", x: x(t), y: bot + 22, "text-anchor": "middle" }, t === 0 ? "0" : `${t / 1e6}M`));
+    root.appendChild(svg("text", { class: "lab", x: (mL + W - mR) / 2, y: H - 2, "text-anchor": "middle" }, "Running total of people, largest place first"));
+    const ring = svg("rect", { fill: "none", stroke: "var(--ink)", "stroke-width": 1.5, visibility: "hidden" });
+    root.appendChild(ring);
+    const cums = pool.map((p) => p.cum_pop);
+    root.addEventListener("pointermove", (ev) => {
+      const box = root.getBoundingClientRect();
+      const px = ((ev.clientX - box.left) / box.width) * W;
+      if (px < mL || px > W - mR) { tip.hide(); ring.setAttribute("visibility", "hidden"); return; }
+      const p = pool[Math.min(pool.length - 1, d3.bisectLeft(cums, x.invert(px)))];
+      const x0 = x(p.cum_pop - p.pop_2025), x1 = x(p.cum_pop);
+      ring.setAttribute("x", x0 - 1); ring.setAttribute("width", Math.max(2, x1 - x0) + 2);
+      ring.setAttribute("y", top - 1); ring.setAttribute("height", bot - top + 2);
+      ring.setAttribute("visibility", "visible");
+      tip.show(ev, `${p.city_name}, ${p.state_abbr}`, [`Rank ${p.rank} of ${pool.length} · population ${fmt.int(p.pop_2025)}`, `Running total ${fmt.int(p.cum_pop)}`, isAnchor.has(p.geoid) ? "Anchor" : "Not an anchor"]);
+    });
+    root.addEventListener("pointerleave", () => { tip.hide(); ring.setAttribute("visibility", "hidden"); });
+    host.appendChild(root);
+  }
+
+  // Step 7: the places closest to one anchor in each matched group, and which one was taken.
+  function drawExample(host, set) {
+    const anchor = set[ANCHOR];
+    const cands = Object.fromEntries(MATCH.map((e) => [e, CANDS.filter((c) => c.set_id === set.id && c.environment === e)]));
+    const status = (c) => (c.chosen ? "Match" : c.taken_by ? `Taken by set ${c.taken_by}` : "");
+    const story = MATCH.map((e) => {
+      const m = set[e], first = cands[e][0];
+      const which = SHARE.includes(e) ? `${ENV_LABEL[e].toLowerCase()}-state place in the ${set.stratum} band` : `${ENV_LABEL[e].toLowerCase()}-state place`;
+      return m.displaced
+        ? `The closest ${which}, ${esc(cityLabel(first))}, had already gone to set ${first.taken_by}, so the match is ${esc(cityLabel(m))} (${signedPct(m.diff_pct)}).`
+        : `The closest ${which}, ${esc(cityLabel(m))} (${signedPct(m.diff_pct)}), was still free, so it is the match.`;
+    }).join(" ");
+    host.innerHTML = `
+      <p class="txt">The anchor is <b>${esc(cityLabel(anchor))}</b>, ${fmt.int(anchor.pop_2025)} people, ${miles(anchor.miles_to_supportive)} from a supportive state (a ${set.stratum} set). ${story}</p>
+      <div class="legend"><span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="var(--ink-2)"/></svg>Match</span>
+        <span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--panel)" stroke="var(--muted)" stroke-width="2"/></svg>Already taken by a larger anchor</span>
+        <span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="var(--ink-2)" opacity="0.35"/></svg>Other close places, not needed</span></div>
+      <div id="ex-chart"></div>
+      <div class="two">${MATCH.map((e) => `<div><h3 style="font-size:1rem;margin-bottom:6px">${envName(e)}: closest places${SHARE.includes(e) ? ` in the ${set.stratum} band` : ""}</h3>
+        <div class="table-wrap"><table class="data"><thead><tr><th class="n">Rank</th><th>Place</th><th class="n">Population</th>${SHARE.includes(e) ? '<th class="n">Distance</th>' : ""}<th class="n">Gap</th><th></th></tr></thead>
+        <tbody>${cands[e].map((c) => `<tr class="${c.chosen ? "chosen" : c.taken_by ? "taken" : ""}"><td class="n">${c.rank}</td><td class="city">${esc(cityLabel(c))}</td><td class="n">${fmt.int(c.pop_2025)}</td>${SHARE.includes(e) ? `<td class="n">${miles(c.miles)}</td>` : ""}<td class="n">${signedPct(c.diff_pct, 2)}</td><td>${status(c)}</td></tr>`).join("")}</tbody></table></div></div>`).join("")}</div>
+      <p class="how">Gap = (place − anchor) / anchor population. Ranked by how close each place is to the anchor, nearest first; ${SHARE.map((e) => ENV_LABEL[e].toLowerCase()).join(" and ")}-state places outside the anchor's band are not listed. Distance = straight-line miles to the nearest supportive state. This example uses the sample with no cap.</p>`;
+
+    const W = 1100, rowH = 74, mL = 150, mR = 24, mT = 34, mB = 40;
+    const H = mT + rowH * MATCH.length + mB;
+    const maxGap = Math.max(0.01, 1.15 * d3.max(Object.values(cands).flat(), (c) => Math.abs(c.diff_pct)));
+    const x = d3.scaleLinear().domain([-maxGap, maxGap]).nice().range([mL, W - mR]);
+    const root = svg("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Places closest in population to ${cityLabel(anchor)}` });
+    const grid = svg("g", { class: "grid" });
+    const fmtTick = (t) => `${t > 0 ? "+" : t < 0 ? "−" : ""}${d3.format(maxGap < 0.05 ? ".1~f" : ".0f")(Math.abs(t * 100))}%`;
+    for (const t of x.ticks(8)) {
+      grid.appendChild(svg("line", { x1: x(t), x2: x(t), y1: mT, y2: H - mB }));
+      root.appendChild(svg("text", { class: "lab", x: x(t), y: H - mB + 16, "text-anchor": "middle" }, fmtTick(t)));
+    }
+    root.appendChild(grid);
+    root.appendChild(svg("text", { class: "lab", x: (mL + W - mR) / 2, y: H - 4, "text-anchor": "middle" }, "Gap in population from the anchor (smaller to the left, larger to the right)"));
+    root.appendChild(svg("line", { x1: x(0), x2: x(0), y1: mT - 6, y2: H - mB, stroke: "var(--restricted)", "stroke-width": 2 }));
+    root.appendChild(svg("text", { class: "lab", x: x(0), y: mT - 12, "text-anchor": "middle", style: "fill:var(--ink);font-weight:600" }, `Anchor: ${cityLabel(anchor)} (${fmt.int(anchor.pop_2025)})`));
+    MATCH.forEach((e, k) => {
+      const cy = mT + rowH * k + rowH / 2;
+      root.appendChild(svg("line", { x1: mL, x2: W - mR, y1: cy, y2: cy, stroke: "var(--line)", "stroke-width": 1 }));
+      root.appendChild(svg("circle", { cx: 8, cy, r: 5, fill: ENV_COLOR[e] }));
+      root.appendChild(svg("text", { class: "lab", x: 20, y: cy + 4, style: "fill:var(--ink-2);font-weight:600" }, `${ENV_LABEL[e]} states`));
+      // Faded first, then taken, then the match on top.
+      const order = [...cands[e]].sort((a, b) => (a.chosen - b.chosen) || (!!a.taken_by - !!b.taken_by));
+      for (const c of order) {
+        const cx = x(c.diff_pct);
+        const dot = c.chosen
+          ? svg("circle", { class: "dot", cx, cy, r: 7, fill: ENV_COLOR[e] })
+          : c.taken_by
+            ? svg("circle", { class: "ghost", cx, cy, r: 6, stroke: "var(--muted)" })
+            : svg("circle", { class: "dot", cx, cy, r: 5, fill: ENV_COLOR[e], opacity: 0.35 });
+        dot.addEventListener("pointermove", (ev) => tip.show(ev, cityLabel(c), [`${ENV_LABEL[e]} state · rank ${c.rank} by closeness${SHARE.includes(e) ? ` · ${miles(c.miles)} from a supportive state` : ""}`, `Population ${fmt.int(c.pop_2025)}`, `Gap ${signedPct(c.diff_pct, 2)} from ${cityLabel(anchor)}`, c.chosen ? "Chosen as the match" : c.taken_by ? `Already taken by set ${c.taken_by}` : "Not needed: a closer place was free"]));
+        dot.addEventListener("pointerleave", () => tip.hide());
+        root.appendChild(dot);
+        // Name the match above its dot and a taken place below, so the two do not collide.
+        if (c.chosen) root.appendChild(svg("text", { class: "lab", x: cx, y: cy - 13, "text-anchor": "middle", style: "fill:var(--ink)" }, c.city_name));
+        else if (c.taken_by) root.appendChild(svg("text", { class: "lab", x: cx, y: cy + 21, "text-anchor": "middle" }, `${c.city_name} (set ${c.taken_by})`));
+      }
+    });
+    $("#ex-chart", host).appendChild(root);
+  }
+
+  // ---- Tab: Sets ------------------------------------------------------------
+  function renderSets(panel) {
+    const sets = setsOf(S.cap);
+    const Q = QUALITY[S.cap], C = CONC[S.cap];
+    const within5 = MATCH.reduce((n, e) => n + Q[e].n_within_5pct, 0);
+    const shown = sets.filter((s) => S.band === "all" || s.stratum === S.band);
+    const sorted = [...shown].sort((a, b) => (S.sort === "gap" ? b.worst - a.worst || a.id - b.id : S.sort === "pair" ? a.pair - b.pair || (a.stratum === "near" ? -1 : 1) : a.id - b.id));
+    const nearSets = sets.filter((s) => s.stratum === "near");
+    const farStates = [...new Set(sets.filter((s) => s.stratum === "far").map((s) => s[ANCHOR].state_abbr))].sort();
+    const nearStates = [...new Set(nearSets.map((s) => s[ANCHOR].state_abbr))].sort();
+    panel.innerHTML = `
+      <header>
+        <div class="eyebrow">Matched city sample · ${esc(capLabel(S.cap))}</div>
+        <h1>${N_SETS} sets of three cities, matched on population</h1>
+        <p class="lede">Each set holds one city from each KFF legal environment. The <b>anchor</b> comes from the
+        ${envName(ANCHOR).toLowerCase()} states, the environment with the fewest states. ${N_PAIRS} anchors are <b>near</b> a supportive state (${BAND_RULE.near}; ${nearStates.join(", ")}),
+        chosen by cumulative share of population, and each is paired with a <b>far</b> anchor (${BAND_RULE.far}; ${farStates.join(", ")}) of about the same size.
+        Each anchor is matched to the closest-population city in ${MATCH.map((e) => `${envName(e).toLowerCase()}`).join(" and ")} states; the ${SHARE.map((e) => ENV_LABEL[e].toLowerCase()).join(" and ")} match is in the anchor's band.</p>
+      </header>
+      <div class="tiles">
+        ${MATCH.map((e) => `<div class="tile"><span class="k">${envName(e)} matches</span><span class="v">${absPct(Q[e].median_abs_pct, 2)}</span><span class="s">median gap from the anchor; largest ${absPct(Q[e].max_abs_pct)}</span></div>`).join("")}
+        <div class="tile"><span class="k">Matches within 5%</span><span class="v">${within5} of ${N_SETS * MATCH.length}</span><span class="s">${MATCH.map((e) => `${ENV_LABEL[e]} ${Q[e].n_within_5pct}`).join(" · ")}</span></div>
+        ${MATCH.map((e) => `<div class="tile"><span class="k">${envName(e)}: top state</span><span class="v">${C[e].top_state} ${C[e].top_n}</span><span class="s">${absPct(C[e].top_share, 0)} of ${N_SETS} cities; ${C[e].n_states} states in all</span></div>`).join("")}
+      </div>
+      <div class="card">
+        <div class="controls">
+          <span class="how">Gap = (match − anchor) / anchor population. Gaps over ${absPct(BIG_GAP, 0)} are marked;
+          <span class="flag info">displaced</span> means the closest city had already gone to a larger anchor;
+          <span class="flag info">cap</span> means the per-state cap kept the closest city out. Hover over a city for its distance to a supportive state; click a set to see it on the map.</span>
+        </div>
+        <div class="controls">
+          <span class="seg" role="group" aria-label="Show sets">
+            ${["all", "near", "far"].map((b) => `<button type="button" data-band="${b}" aria-pressed="${S.band === b}">${b === "all" ? "All sets" : `${BAND_LABEL[b]} sets`}</button>`).join("")}
+          </span>
+          <span class="seg" role="group" aria-label="Sort sets">
+            <button type="button" data-sort="set" aria-pressed="${S.sort === "set"}">Largest anchor first</button>
+            <button type="button" data-sort="pair" aria-pressed="${S.sort === "pair"}">By pair</button>
+            <button type="button" data-sort="gap" aria-pressed="${S.sort === "gap"}">Largest gap first</button>
+          </span>
+          <button class="btn" type="button" id="dl">Download this sample (CSV)</button>
+        </div>
+        <div class="table-wrap"><table class="data" id="sets-table">
+          <thead>
+            <tr><th rowspan="2" class="n">Set</th><th rowspan="2" class="n">Pair</th><th rowspan="2">Band</th>
+              ${ENVS.map((e) => `<th colspan="${e === ANCHOR ? 2 : 3}" class="grp" style="border-bottom-color:${ENV_COLOR[e]}">${envName(e)}${e === ANCHOR ? " (anchor)" : ""}</th>`).join("")}</tr>
+            <tr>${ENVS.map((e) => `<th>City</th><th class="n">Population</th>${e === ANCHOR ? "" : '<th class="n">Gap</th>'}`).join("")}</tr>
+          </thead>
+          <tbody>${sorted.map((s) => `
+            <tr class="clickable" data-set="${s.id}">
+              <td class="n">${s.id}</td><td class="n">${s.pair}</td><td>${bandChip(s.stratum)}</td>
+              ${ENVS.map((e) => {
+                const c = s[e];
+                const flags = (c.displaced ? '<span class="flag info">displaced</span>' : "") + (c.cap_changed ? '<span class="flag info">cap</span>' : "") + (c.record_flag !== "ok" ? `<span class="flag warn">${c.record_flag === "balance" ? "balance" : "CDP"}</span>` : "");
+                const gap = e === ANCHOR ? "" : `<td class="n gap-cell ${Math.abs(c.diff_pct) > BIG_GAP ? "big" : ""}" title="${signedInt(c.diff_abs)} people">${signedPct(c.diff_pct)}</td>`;
+                return `<td class="city" title="${miles(c.miles_to_supportive)} from the nearest supportive state">${esc(cityLabel(c))}${flags}</td><td class="n">${fmt.int(c.pop_2025)}</td>${gap}`;
+              }).join("")}
+            </tr>`).join("")}
+          </tbody>
+        </table></div>
+      </div>`;
+    $$("[data-sort]", panel).forEach((b) => b.addEventListener("click", () => { S.sort = b.dataset.sort; renderSets(panel); }));
+    $$("[data-band]", panel).forEach((b) => b.addEventListener("click", () => { S.band = b.dataset.band; renderSets(panel); }));
+    $$("tr[data-set]", panel).forEach((tr) => tr.addEventListener("click", () => { S.set = Number(tr.dataset.set); show("map"); }));
+    $("#dl", panel).addEventListener("click", () => downloadSample(S.cap));
+  }
+  function downloadSample(cap) {
+    const cols = D.samples[cap].columns;
+    const quote = (v) => (v == null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+    const text = [cols.join(","), ...D.samples[cap].rows.map((r) => r.map(quote).join(","))].join("\n") + "\n";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+    a.download = `matched_city_sets_cap-${cap}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // ---- Tab: Match quality (size ladder and gap strip) ------------------------
+  function cityTip(c, s) {
+    const lines = [`${ENV_LABEL[c.environment]}${c.role === "anchor" ? " (anchor)" : ""} · set ${c.set_id} (${c.stratum}, pair ${c.pair_id})`, `Population ${fmt.int(c.pop_2025)}`];
+    if (c.environment !== "supportive") lines.push(`${miles(c.miles_to_supportive)} from the nearest supportive state`);
+    if (c.role === "match") lines.push(`Gap ${signedPct(c.diff_pct, 2)} (${signedInt(c.diff_abs)} people) from ${s ? cityLabel(s[ANCHOR]) : "the anchor"}`);
+    if (c.displaced) lines.push("Displaced: its closest city went to a larger anchor");
+    if (c.cap_changed) lines.push("The per-state cap kept a closer city out");
+    if (c.record_flag !== "ok") lines.push(`Census record: ${c.record_flag === "balance" ? "consolidated city balance" : "census-designated place (unincorporated)"}`);
+    return [cityLabel(c), lines];
+  }
+  function renderLadder(panel) {
+    const sets = setsOf(S.cap);
+    panel.innerHTML = `
+      <header>
+        <div class="eyebrow">Match quality · ${esc(capLabel(S.cap))}</div>
+        <h1>How close each set's populations are</h1>
+        <p class="lede">The top chart places the three cities of each set on a log scale of population, so equal distances mean equal ratios.
+        The bottom chart shows each match's gap from its anchor. Gaps are largest among the biggest cities, where each environment has only a few cities of that size.</p>
+      </header>
+      <div class="card">
+        ${legend(ENVS.map((e) => [`${ENV_LABEL[e]}${e === ANCHOR ? " (anchor)" : ""}`, ENV_COLOR[e]]))}
+        <div id="ladder"></div>
+        <div id="strip"></div>
+        <p class="how">Hover over a dot for the city, or over a column for the whole set. The shaded band marks gaps within ±5%.
+        Near sets have fewer ${SHARE.map((e) => ENV_LABEL[e].toLowerCase()).join(" and ")}-state candidates (only those ${BAND_RULE.near} from a supportive state), so their large anchors match less closely.</p>
+      </div>
+      <div class="card">
+        <h2>Match quality by environment, ${esc(capLabel(S.cap).toLowerCase())}</h2>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Environment</th><th>Sets</th><th class="n">Matches</th><th class="n">Median gap</th><th class="n">Largest gap</th><th class="n">Mean |log ratio|</th><th class="n">Within 5%</th><th class="n">Within 10%</th><th class="n">Displaced</th><th class="n">Changed by cap</th></tr></thead>
+          <tbody>${MATCH.map((e) => { const q = QUALITY[S.cap][e]; return `<tr><td>${envName(e)}</td><td></td><td class="n">${q.n_matches}</td><td class="n">${absPct(q.median_abs_pct, 2)}</td><td class="n">${absPct(q.max_abs_pct, 1)}</td><td class="n">${q.mean_abs_log_ratio.toFixed(4)}</td><td class="n">${q.n_within_5pct}</td><td class="n">${q.n_within_10pct}</td><td class="n">${q.n_displaced}</td><td class="n">${q.n_cap_changed}</td></tr>`; }).join("")}
+          ${MATCH.map((e) => DESIGN.strata.map((b) => { const q = D.quality_band[S.cap].find((r) => r.environment === e && r.stratum === b); return `<tr><td class="how">${ENV_LABEL[e]}</td><td>${bandChip(b)}</td><td class="n">${q.n_matches}</td><td class="n">${absPct(q.median_abs_pct, 2)}</td><td class="n">${absPct(q.max_abs_pct, 1)}</td><td class="n">${q.mean_abs_log_ratio.toFixed(4)}</td><td class="n">${q.n_within_5pct}</td><td class="n">${q.n_within_10pct}</td><td class="n">${q.n_displaced}</td><td class="n">${q.n_cap_changed}</td></tr>`; }).join("")).join("")}</tbody>
+        </table></div>
+      </div>`;
+
+    const W = 1100, mL = 64, mR = 16;
+    const x = d3.scaleBand().domain(sets.map((s) => s.id)).range([mL, W - mR]).paddingInner(0.2);
+    const cx = (id) => x(id) + x.bandwidth() / 2;
+    // Matched cities sit either side of the anchor, so close matches do not hide under it.
+    const off = { [ANCHOR]: 0, [MATCH[0]]: -x.bandwidth() * 0.22, [MATCH[1]]: x.bandwidth() * 0.22 };
+
+    // Ladder: log population.
+    {
+      const H = 360, mT = 12, mB = 34;
+      const y = d3.scaleLog().domain([d3.min(allPops) * 0.8, d3.max(allPops) * 1.25]).range([H - mB, mT]);
+      const root = svg("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Population of the three cities in each set, log scale" });
+      const ticks = [10000, 20000, 50000, 100000, 200000, 500000, 1000000].filter((t) => t >= y.domain()[0] && t <= y.domain()[1]);
+      const grid = svg("g", { class: "grid" });
+      for (const t of ticks) {
+        grid.appendChild(svg("line", { x1: mL, x2: W - mR, y1: y(t), y2: y(t) }));
+        root.appendChild(svg("text", { class: "lab", x: mL - 8, y: y(t) + 4, "text-anchor": "end" }, t >= 1e6 ? `${t / 1e6}M` : `${t / 1e3}K`));
+      }
+      root.prepend(grid);
+      root.appendChild(svg("text", { class: "lab", x: 0, y: mT + 4 }, "People"));
+      for (const s of sets) {
+        const col = svg("rect", { class: "colhover", x: x(s.id) - 2, width: x.bandwidth() + 4, y: mT, height: H - mT - mB });
+        root.appendChild(col);
+        // A thin connector from each match to its anchor shows the gap.
+        for (const e of MATCH) root.appendChild(svg("line", { x1: cx(s.id) + off[e], x2: cx(s.id), y1: y(s[e].pop_2025), y2: y(s[ANCHOR].pop_2025), stroke: "var(--axis)", "stroke-width": 1.5 }));
+        root.appendChild(svg("text", { class: "lab", x: cx(s.id), y: H - mB + 16, "text-anchor": "middle", style: s.stratum === "near" ? "fill:var(--ink);font-weight:700" : null }, s.stratum === "near" ? "N" : "F"));
+        // Column hover target: the whole set.
+        const hit = svg("rect", { class: "hit", x: x(s.id), width: x.bandwidth(), y: mT, height: H - mT - mB });
+        hit.addEventListener("pointermove", (ev) => { col.classList.add("on"); tip.show(ev, `Set ${s.id} (${s.stratum}, pair ${s.pair})`, ENVS.map((e) => `${ENV_LABEL[e]}: ${cityLabel(s[e])} ${fmt.int(s[e].pop_2025)}${e === ANCHOR ? "" : ` (${signedPct(s[e].diff_pct)})`}`)); });
+        hit.addEventListener("pointerleave", () => { col.classList.remove("on"); tip.hide(); });
+        root.appendChild(hit);
+      }
+      // Dots on top of the column targets; anchor last so it sits on top.
+      for (const s of sets) for (const e of [...MATCH, ANCHOR]) {
+        const c = s[e];
+        const dot = svg("circle", { class: "dot", cx: cx(s.id) + off[e], cy: y(c.pop_2025), r: 4.5, fill: ENV_COLOR[e] });
+        dot.addEventListener("pointermove", (ev) => tip.show(ev, ...cityTip(c, s)));
+        dot.addEventListener("pointerleave", () => tip.hide());
+        root.appendChild(dot);
+      }
+      root.appendChild(svg("text", { class: "lab", x: (mL + W - mR) / 2, y: H - 4, "text-anchor": "middle" }, "Sets, largest anchor first (N = near set, F = far set)"));
+      $("#ladder", panel).appendChild(root);
+    }
+
+    // Gap strip: signed percentage gap of each match.
+    {
+      const H = 250, mT = 26, mB = 34;
+      // Headroom above the largest gap leaves room for its label.
+      const maxGap = Math.max(0.2, 1.25 * Math.max(...Object.values(SAMPLES).flat().map((c) => Math.abs(c.diff_pct))));
+      const y = d3.scaleLinear().domain([-maxGap, maxGap]).nice().range([H - mB, mT]);
+      const root = svg("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Gap of each match from its anchor, percent" });
+      root.appendChild(svg("rect", { x: mL, width: W - mR - mL, y: y(0.05), height: y(-0.05) - y(0.05), fill: "var(--accent-soft)" }));
+      const grid = svg("g", { class: "grid" });
+      for (const t of y.ticks(8)) {
+        grid.appendChild(svg("line", { x1: mL, x2: W - mR, y1: y(t), y2: y(t), "stroke-width": t === 0 ? 1.5 : 1, stroke: t === 0 ? "var(--axis)" : null }));
+        root.appendChild(svg("text", { class: "lab", x: mL - 8, y: y(t) + 4, "text-anchor": "end" }, `${t > 0 ? "+" : t < 0 ? "−" : ""}${Math.abs(Math.round(t * 100))}%`));
+      }
+      root.appendChild(grid);
+      root.appendChild(svg("text", { class: "lab", x: 0, y: 10 }, "Gap from anchor"));
+      let nLabeled = 0;
+      for (const s of sets) {
+        if (s.id % 5 === 0 || s.id === 1) root.appendChild(svg("text", { class: "lab", x: cx(s.id), y: H - mB + 16, "text-anchor": "middle" }, s.id));
+        for (const e of MATCH) {
+          const c = s[e];
+          const dot = svg("circle", { class: "dot", cx: cx(s.id) + off[e], cy: y(c.diff_pct), r: 4.5, fill: ENV_COLOR[e] });
+          dot.addEventListener("pointermove", (ev) => tip.show(ev, ...cityTip(c, s)));
+          dot.addEventListener("pointerleave", () => tip.hide());
+          root.appendChild(dot);
+          // Name the large gaps: positive ones above the dot; negative ones alternate below and
+          // above, in order along the axis, so neighbors do not collide.
+          if (Math.abs(c.diff_pct) > BIG_GAP) {
+            const above = c.diff_pct > 0 || nLabeled++ % 2 === 1;
+            root.appendChild(svg("text", { class: "lab", x: cx(s.id) + off[e], y: y(c.diff_pct) + (above ? -9 : 17), "text-anchor": "middle" }, c.city_name));
+          }
+        }
+      }
+      root.appendChild(svg("text", { class: "lab", x: (mL + W - mR) / 2, y: H - 4, "text-anchor": "middle" }, "Set (1 = largest anchor; labels every fifth set)"));
+      $("#strip", panel).appendChild(root);
+    }
+  }
+
+  // ---- Tab: Anchor selection ------------------------------------------------
+  function renderAnchors(panel) {
+    const width = M.slice_width;
+    const adjusted = D.slices.filter((s) => s.adjustment);
+    const tests = D.tests;
+    panel.innerHTML = `
+      <header>
+        <div class="eyebrow">How the anchors were chosen</div>
+        <h1>Near anchors by cumulative share of population, then far partners</h1>
+        <p class="lede">All ${fmt.int(M.pool_size)} ${ENV_LABEL[ANCHOR].toLowerCase()}-state places with at least ${fmt.int(DESIGN.min_pop)} people that are near a supportive state (${BAND_RULE.near}) are lined up from largest to smallest.
+        Together they hold ${fmt.int(M.pool_total)} people, cut into ${N_SLICES} equal slices of ${fmt.int(width)}. In each slice the anchor is the city whose running total
+        first reaches the slice's midpoint, so big cities, which hold more people, are chosen more often than their share of places.
+        Each near anchor is then paired with the far place (${BAND_RULE.far}) closest to it in population (bottom of the page).</p>
+      </header>
+      <div class="card">
+        <h2>Every place in the near pool, at its running total</h2>
+        <p class="how">Each point is one place, largest first. It sits where the running total stands once the place is added, at the height of its population (log scale).
+        The faint line behind a large place runs back to where it starts, so its length is the place's population. Shaded bands are the ${N_SLICES} slices and each dotted line is a slice's middle:
+        <b>the anchor (colored) is the first point past each dotted line.</b>${adjusted.length ? ` The exceptions are listed under Adjustments to the rule.` : ""} Hover for any place.</p>
+        ${legend([["Anchor", "var(--restricted)"], ["Other place in the pool", "var(--muted)"]])}
+        <div id="strip-anchors"></div>
+      </div>
+      <div class="two">
+        <div class="card">
+          <h2>Which environment anchors</h2>
+          <p class="how">The anchor environment is the one with the fewest states; its largest city is also checked, since anything chosen there must have counterparts in the other two.</p>
+          <table class="data"><thead><tr><th>Environment</th><th class="n">States</th><th>Largest city</th><th class="n">Population</th></tr></thead>
+          <tbody>${tests.map((t) => `<tr class="${t.is_anchor ? "current" : ""}"><td>${envName(t.environment)}${t.is_anchor ? ' <span class="flag info">anchor</span>' : ""}</td><td class="n">${t.n_states}</td><td>${esc(t.largest_city)}</td><td class="n">${fmt.int(t.largest_pop)}</td></tr>`).join("")}</tbody></table>
+          <p class="how">${tests.find((t) => t.is_anchor).smallest_largest_city ? "Both tests point to the same environment." : "<b>The two tests disagree</b>: the anchor environment has the fewest states but not the smallest largest city."}</p>
+        </div>
+        <div class="card">
+          <h2>Adjustments to the rule</h2>
+          <ul class="prose" style="padding-left:18px;margin:0">
+            <li>A city can be an anchor once. If a big city crossed two midpoints, the next unused city down the list would take the extra slice.</li>
+            <li>The first anchor must be the largest city and the last the smallest (closest to ${fmt.int(DESIGN.min_pop)}).</li>
+          </ul>
+          <p class="how">${adjusted.length ? `${adjusted.length} of ${N_SLICES} slices were adjusted:` : "No slice needed an adjustment."}
+          ${adjusted.length > N_SLICES / 3 ? `Many are, because a few large cities hold much of the near pool's population: each of them spans several slices, so the slices below them move down the list.` : ""}</p>
+          ${adjusted.map((s) => `<p class="how"><b>Slice ${s.slice}</b>: the running total crossed at ${esc(s.crossing_city)}; the anchor is ${esc(s.chosen_city)} (${esc(s.adjustment)}).</p>`).join("")}
+        </div>
+      </div>
+      <div class="card">
+        <h2>The ${N_SLICES} slices</h2>
+        <div class="table-wrap scroll"><table class="data"><thead><tr><th class="n">Slice</th><th class="n">Midpoint (running total)</th><th>Crossing city</th><th>Anchor</th><th>Adjustment</th></tr></thead>
+        <tbody>${D.slices.map((s) => `<tr><td class="n">${s.slice}</td><td class="n">${fmt.int(s.midpoint)}</td><td>${esc(s.crossing_city)}</td><td>${esc(s.chosen_city)}</td><td class="how">${esc(s.adjustment) || "–"}</td></tr>`).join("")}</tbody></table></div>
+      </div>
+      <div class="card">
+        <h2>Far partners</h2>
+        <p class="how">Each near anchor, largest first, takes the unused far ${ENV_LABEL[ANCHOR].toLowerCase()}-state place (${BAND_RULE.far}, at least ${fmt.int(DESIGN.min_pop)} people) closest to it in population, ties broken by GEOID.</p>
+        <div class="table-wrap">${pairsTable()}</div>
+      </div>`;
+
+    const W = 1100, H = 320, mL = 64, mR = 16, mT = 26, mB = 34;
+    const x = d3.scaleLinear().domain([0, M.pool_total]).range([mL, W - mR]);
+    const y = d3.scaleLog().domain([DESIGN.min_pop * 0.8, d3.max(POOL, (p) => p.pop_2025) * 1.25]).range([H - mB, mT]);
+    const base = y.range()[0];
+    const root = svg("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Near anchor pool: each place at its running total and population, with the anchors marked" });
+    // Slices as alternating bands, so each slice reads as a region.
+    for (let k = 0; k < N_SLICES; k += 2) root.appendChild(svg("rect", { x: x(k * width), width: x((k + 1) * width) - x(k * width), y: mT, height: base - mT, fill: "var(--grid)", opacity: 0.45 }));
+    const grid = svg("g", { class: "grid" });
+    for (const t of [10000, 30000, 100000, 300000, 1000000].filter((t) => t >= y.domain()[0] && t <= y.domain()[1])) {
+      grid.appendChild(svg("line", { x1: mL, x2: W - mR, y1: y(t), y2: y(t) }));
+      root.appendChild(svg("text", { class: "lab", x: mL - 8, y: y(t) + 4, "text-anchor": "end" }, t >= 1e6 ? `${t / 1e6}M` : `${t / 1e3}K`));
+    }
+    root.appendChild(grid);
+    root.appendChild(svg("text", { class: "lab", x: 0, y: mT - 10 }, "People (log)"));
+    // Each slice's middle: a dotted line, with slice numbers along the top.
+    for (const s of D.slices) {
+      root.appendChild(svg("line", { x1: x(s.midpoint), x2: x(s.midpoint), y1: mT, y2: base, stroke: "var(--ink-2)", "stroke-width": 1, "stroke-dasharray": "2 3", opacity: 0.6 }));
+      // Every fifth slice is numbered (slice 1 would collide with the axis title).
+      if (s.slice % 5 === 0) root.appendChild(svg("text", { class: "lab", x: x(s.midpoint), y: mT - 8, "text-anchor": "middle" }, `slice ${s.slice}`));
+    }
+    // Tails: from where a place starts on the running total to where it ends (its population).
+    // Only drawn when longer than the point, i.e. for the larger places.
+    for (const p of POOL) {
+      const x0 = x(p.cum_pop - p.pop_2025), x1 = x(p.cum_pop);
+      if (x1 - x0 > 4) root.appendChild(svg("line", { x1: x0, x2: x1, y1: y(p.pop_2025), y2: y(p.pop_2025), stroke: p.selected ? "var(--restricted)" : "var(--axis)", "stroke-width": 2, opacity: p.selected ? 0.55 : 0.6, "stroke-linecap": "round" }));
+    }
+    // Points: other places first (small, faint), then the anchors on top.
+    for (const p of POOL) if (!p.selected) root.appendChild(svg("circle", { cx: x(p.cum_pop), cy: y(p.pop_2025), r: 2.5, fill: "var(--muted)", opacity: 0.55 }));
+    const anchorOf = Object.fromEntries(D.slices.map((s) => [s.chosen_geoid, s.slice]));
+    for (const p of POOL) if (p.selected) root.appendChild(svg("circle", { class: "dot", cx: x(p.cum_pop), cy: y(p.pop_2025), r: 5, fill: "var(--restricted)" }));
+    // Name the first three anchors and the last one; the first goes below and left of its point so it
+    // does not collide with the second, which is about as large.
+    for (const s of [...D.slices.slice(0, 3), D.slices[D.slices.length - 1]]) {
+      const p = POOL.find((q) => q.geoid === s.chosen_geoid);
+      const last = s.slice === N_SLICES, below = s.slice === 1;
+      root.appendChild(svg("text", { class: "lab", x: x(p.cum_pop) + (last || below ? -8 : 8), y: y(p.pop_2025) + (below ? 17 : -8), "text-anchor": last || below ? "end" : "start", style: "fill:var(--ink-2)" }, p.city_name));
+    }
+    for (const t of x.ticks(6)) root.appendChild(svg("text", { class: "lab", x: x(t), y: H - mB + 16, "text-anchor": "middle" }, t === 0 ? "0" : `${t / 1e6}M`));
+    root.appendChild(svg("text", { class: "lab", x: (mL + W - mR) / 2, y: H - 4, "text-anchor": "middle" }, "Running total of people, largest place first"));
+    const ring = svg("circle", { r: 7, fill: "none", stroke: "var(--ink)", "stroke-width": 1.5, visibility: "hidden" });
+    root.appendChild(ring);
+    // Hover: the nearest point, within a few pixels (small places crowd together on the right).
+    const pts = POOL.map((p) => [p, x(p.cum_pop), y(p.pop_2025)]);
+    root.addEventListener("pointermove", (ev) => {
+      const box = root.getBoundingClientRect();
+      const px = ((ev.clientX - box.left) / box.width) * W, py = ((ev.clientY - box.top) / box.height) * H;
+      let best = null, bestD = 14 ** 2;
+      for (const [p, cx, cy] of pts) { const d2 = (cx - px) ** 2 + (cy - py) ** 2; if (d2 < bestD) { bestD = d2; best = [p, cx, cy]; } }
+      if (!best) { tip.hide(); ring.setAttribute("visibility", "hidden"); return; }
+      const [p, cx, cy] = best;
+      ring.setAttribute("cx", cx); ring.setAttribute("cy", cy); ring.setAttribute("visibility", "visible");
+      tip.show(ev, `${p.city_name}, ${p.state_abbr}`, [
+        `Rank ${p.rank} of ${POOL.length} · population ${fmt.int(p.pop_2025)}`,
+        `Running total ${fmt.int(p.cum_pop - p.pop_2025)} → ${fmt.int(p.cum_pop)} (${absPct(p.cum_pop / M.pool_total)} of the pool)`,
+        anchorOf[p.geoid] ? `Anchor for slice ${anchorOf[p.geoid]}` : "Not an anchor",
+      ]);
+    });
+    root.addEventListener("pointerleave", () => { tip.hide(); ring.setAttribute("visibility", "hidden"); });
+    $("#strip-anchors", panel).appendChild(root);
+  }
+
+  // ---- Tab: Map -------------------------------------------------------------
+  const W_MAP = 960, H_MAP = 580;
+  const projection = d3.geoAlbersUsa().fitExtent([[6, 6], [W_MAP - 6, H_MAP - 6]], { type: "FeatureCollection", features: D.states });
+  const geoPath = d3.geoPath(projection);
+  function renderMap(panel) {
+    const sets = setsOf(S.cap);
+    const cities = SAMPLES[S.cap].map((c) => { const xy = projection([c.lon, c.lat]); return { ...c, x: xy ? xy[0] : null, y: xy ? xy[1] : null }; });
+    const r = d3.scaleSqrt().domain([0, d3.max(allPops)]).range([0, 13]);
+    const radius = (c) => Math.max(3.5, r(c.pop_2025));
+    const bySet = d3.group(cities, (c) => c.set_id);
+    panel.innerHTML = `
+      <header>
+        <div class="eyebrow">Where the cities are · ${esc(capLabel(S.cap))}</div>
+        <h1>The sample on the map</h1>
+        <p class="lede">States are shaded by legal environment and each marker is a sampled city, sized by population:
+        a <b>filled dot</b> for a city in a near set and a <b>ring</b> for a city in a far set.
+        Hover over a marker, or pick a set on the right, to link its three cities.</p>
+      </header>
+      <div class="card">
+        <div class="controls" style="justify-content:space-between">
+          ${legend([...ENVS.map((e) => [`${ENV_LABEL[e]} (${ENV_INFO[e].n_states} states)`, ENV_COLOR[e]]), [`Excluded, 18–22 week limits (${ENV_INFO.excluded.n_states} states)`, null, true]], { area: STATE_TINT.map })}
+          <span class="seg" role="group" aria-label="Which sets to show">
+            ${["all", "near", "far"].map((b) => `<button type="button" data-band="${b}" aria-pressed="${S.band === b}">${b === "all" ? "All sets" : `${BAND_LABEL[b]} sets`}</button>`).join("")}
+          </span>
+        </div>
+        <div class="legend">
+          <span><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="var(--ink-2)" stroke="var(--panel)" stroke-width="1.5"/></svg>City in a near set (${ENV_LABEL[ANCHOR].toLowerCase()} and ${SHARE.map((e) => ENV_LABEL[e].toLowerCase()).join(" and ")} cities ${BAND_RULE.near} from a supportive state)</span>
+          <span><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="var(--panel)" stroke="var(--ink-2)" stroke-width="2.4"/></svg>City in a far set (${BAND_RULE.far})</span>
+          <span><svg width="18" height="10" aria-hidden="true"><line x1="0" y1="5" x2="18" y2="5" class="guide-border"/></svg>State line shared with a supportive state</span>
+        </div>
+        <p class="how">A ${MATCH.filter((e) => !SHARE.includes(e)).map((e) => ENV_LABEL[e].toLowerCase()).join(" or ")}-state city takes its set's marker; it is in a supportive state, so it has no distance of its own.</p>
+        <div class="maplayout">
+          <div class="map" id="map"></div>
+          <div>
+            <div class="controls" style="margin-bottom:6px"><button class="btn" type="button" id="clear">Show all sets</button></div>
+            <div class="setlist" id="setlist">${sets.map((s) => `<button type="button" data-set="${s.id}" data-stratum="${s.stratum}" aria-pressed="${S.set === s.id}"><span class="n">${s.id}</span><span class="c"><span>${bandChip(s.stratum)} <span class="how">pair ${s.pair}</span></span>${ENVS.map((e) => `<span>${envDot(e)}${esc(cityLabel(s[e]))}</span>`).join("")}</span></button>`).join("")}</div>
+          </div>
+        </div>
+        <div class="setstats" id="setstats" aria-live="polite"></div>
+      </div>`;
+
+    const root = svg("svg", { class: "chart", viewBox: `0 0 ${W_MAP} ${H_MAP}`, role: "img", "aria-label": "Map of the sampled cities by legal environment" });
+    const defs = svg("defs");
+    const pat = svg("pattern", { id: "hatch", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+    pat.appendChild(svg("rect", { width: 6, height: 6, fill: "var(--panel)" }));
+    pat.appendChild(svg("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: "var(--excluded)", "stroke-width": 2.5 }));
+    defs.appendChild(pat); root.appendChild(defs);
+    for (const f of D.states) {
+      const p = f.properties;
+      const fill = p.environment === "excluded" ? "url(#hatch)" : `color-mix(in srgb, ${ENV_COLOR[p.environment]} ${STATE_TINT.map}%, var(--panel))`;
+      const path = svg("path", { d: geoPath(f), class: "st", fill, "data-st": p.abbr });
+      root.appendChild(path);
+    }
+    root.appendChild(svg("path", { d: geoPath(D.guides.borders), class: "guide-border", "pointer-events": "none" }));
+    const links = svg("g"); root.appendChild(links);
+    const dots = svg("g"); root.appendChild(dots);
+    const drawn = [];
+    // Largest first so small markers stay on top. Near sets: filled dots; far sets: rings.
+    for (const c of [...cities].filter((c) => c.x != null).sort((a, b) => b.pop_2025 - a.pop_2025)) {
+      const attrs = c.stratum === "far"
+        ? { class: "city far", r: Math.max(3, radius(c) - 1), style: `fill:color-mix(in srgb, ${ENV_COLOR[c.environment]} 15%, var(--panel));stroke:${ENV_COLOR[c.environment]}` }
+        : { class: "city near", r: radius(c), fill: ENV_COLOR[c.environment] };
+      const dot = svg("circle", { cx: c.x, cy: c.y, ...attrs });
+      dots.appendChild(dot);
+      drawn.push([c, dot]);
+    }
+    const shownBand = (c) => S.band === "all" || c.stratum === S.band;
+    // The stats table below the map: the selected set and its pair, one column block per
+    // band (near left, far right, so the columns do not jump when the selection switches).
+    const statsBox = $("#setstats", panel);
+    const partnerOf = (st) => sets.find((t) => t.pair === st.pair && t.id !== st.id);
+    const sizeNote = (st) => {
+      const big = MATCH.filter((e) => Math.abs(st[e].diff_pct) > BIG_GAP);
+      if (!big.length) return `Set ${st.id}: every match is within ${absPct(d3.max(MATCH, (e) => Math.abs(st[e].diff_pct)), 1)} of the anchor's size.`;
+      return `Set ${st.id}: ${big.map((e) => `${esc(st[e].city_name)} is ${absPct(Math.abs(st[e].diff_pct), 0)} ${st[e].diff_pct > 0 ? "larger" : "smaller"} than the anchor, the closest size available among ${ENV_LABEL[e].toLowerCase()}-state places${SHARE.includes(e) ? ` ${BAND_RULE[st.stratum]} from a supportive state` : ""}${st[e].displaced ? " once larger anchors had taken theirs" : ""}`).join("; ")}.`;
+    };
+    function drawStats() {
+      const st = sets.find((t) => t.id === S.set);
+      if (!st) { statsBox.innerHTML = '<p class="how">Pick a set in the list or click a city on the map to compare its three cities, and its paired set, here.</p>'; return; }
+      const pair = [st, partnerOf(st)].filter(Boolean).sort((a, b) => DESIGN.strata.indexOf(a.stratum) - DESIGN.strata.indexOf(b.stratum));
+      const head = (t) => `<th colspan="4" class="set-head${t.id === S.set ? " on" : ""}">${bandChip(t.stratum)} <b>Set ${t.id}</b>
+        ${t.id === S.set ? '<span class="how">highlighted on the map</span>' : `<button class="btn" type="button" data-highlight="${t.id}">Highlight on the map</button>`}</th>`;
+      const cells = (t, e) => {
+        const c = t[e];
+        const flags = [c.displaced ? '<span class="flag info">displaced</span>' : "", c.cap_changed ? '<span class="flag info">changed by cap</span>' : "", c.record_flag !== "ok" ? `<span class="flag warn">${c.record_flag === "balance" ? "balance" : "CDP"}</span>` : ""].join("");
+        const on = t.id === S.set ? " on" : "";
+        const big = e !== ANCHOR && Math.abs(c.diff_pct) > BIG_GAP ? " gap-cell big" : "";
+        return `<td class="first${on}">${esc(cityLabel(c))}${flags}</td><td class="n${on}">${fmt.int(c.pop_2025)}</td>
+          <td class="n${on}${big}">${e === ANCHOR ? '<span class="how">anchor</span>' : `<span title="${signedInt(c.diff_abs)} people">${signedPct(c.diff_pct, 1)}</span>`}</td>
+          <td class="n${on}">${e === ANCHOR || SHARE.includes(e) ? miles(c.miles_to_supportive) : '<span class="how">in one</span>'}</td>`;
+      };
+      const pairRow = PAIRS.find((r) => r.pair_id === st.pair);
+      statsBox.innerHTML = `
+        <h2>Set ${st.id} and its pair, side by side</h2>
+        <p class="how">Each half of the table is one set: three cities of about the same size. Each row compares the same group in the near and the far set of the pair.
+        Gap = (city − anchor) / anchor population. Distance = straight-line miles to the nearest supportive state.</p>
+        <div class="table-wrap"><table class="data stats-table">
+          <thead><tr><th></th>${pair.map(head).join("")}</tr>
+            <tr><th>Group</th>${pair.map(() => '<th class="first">City</th><th class="n">Population</th><th class="n">Gap</th><th class="n">Distance</th>').join("")}</tr></thead>
+          <tbody>${ENVS.map((e) => `<tr><td>${envName(e)}${e === ANCHOR ? " (anchor)" : ""}</td>${pair.map((t) => cells(t, e)).join("")}</tr>`).join("")}</tbody>
+        </table></div>
+        <p class="how">${pair.map(sizeNote).join(" ")}${pair.length === 2 && pairRow ? ` The far anchor is ${absPct(Math.abs(pairRow.diff_pct), 1)} ${pairRow.diff_pct >= 0 ? "larger" : "smaller"} than the near anchor.` : ""}</p>`;
+      $$("[data-highlight]", statsBox).forEach((b) => b.addEventListener("click", () => selectSet(Number(b.dataset.highlight))));
+    }
+    function applyBand() {
+      for (const [c, dot] of drawn) dot.style.display = shownBand(c) ? "" : "none";
+      $$("#setlist button", panel).forEach((b) => { b.hidden = !(S.band === "all" || b.dataset.stratum === S.band); });
+      $$("[data-band]", panel).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.band === S.band)));
+    }
+    function focus(setId) {
+      links.replaceChildren();
+      for (const [c, dot] of drawn) dot.classList.toggle("dim", setId != null && c.set_id !== setId);
+      if (setId == null) return;
+      const members = (bySet.get(setId) || []).filter((c) => c.x != null);
+      const anchor = members.find((c) => c.role === "anchor");
+      for (const c of members) if (c !== anchor && anchor) links.appendChild(svg("line", { class: "link", x1: anchor.x, y1: anchor.y, x2: c.x, y2: c.y }));
+    }
+    const setTip = (s) => [`Set ${s.id} (${s.stratum}, pair ${s.pair})`, ENVS.map((e) => `${ENV_LABEL[e]}: ${cityLabel(s[e])} ${fmt.int(s[e].pop_2025)}${e === ANCHOR ? "" : ` (${signedPct(s[e].diff_pct)})`}`)];
+    root.addEventListener("pointermove", (ev) => {
+      const box = root.getBoundingClientRect();
+      const px = ((ev.clientX - box.left) / box.width) * W_MAP, py = ((ev.clientY - box.top) / box.height) * H_MAP;
+      let best = null, bestD = Infinity;
+      for (const [c] of drawn) {
+        if (!shownBand(c)) continue;
+        const d2 = (c.x - px) ** 2 + (c.y - py) ** 2;
+        if (d2 < bestD && d2 <= (radius(c) + 6) ** 2) { bestD = d2; best = c; }
+      }
+      if (best) {
+        focus(best.set_id);
+        const s = sets.find((t) => t.id === best.set_id);
+        const [title, lines] = cityTip(best, s);
+        tip.show(ev, title, [...lines, "", ...setTip(s)[1]]);
+        return;
+      }
+      focus(S.set);
+      const st = ev.target.getAttribute && STATES[ev.target.getAttribute("data-st")];
+      if (!st) { tip.hide(); return; }
+      const inState = cities.filter((c) => c.state_abbr === st.abbr), n = inState.length;
+      const nNear = inState.filter((c) => c.stratum === "near").length;
+      tip.show(ev, st.name, [`KFF: ${st.kff_status}`, `Environment: ${ENV_LABEL[st.environment]}`, `${n} sampled ${n === 1 ? "city" : "cities"} (${capLabel(S.cap).toLowerCase()})${n ? `: ${nNear} in near sets, ${n - nNear} in far sets` : ""}`, ...(st.litigation ? ["KFF's note mentions litigation (see Data notes)"] : [])]);
+    });
+    root.addEventListener("pointerleave", () => { tip.hide(); focus(S.set); });
+    root.style.cursor = "default";
+    $("#map", panel).appendChild(root);
+    applyBand();
+    focus(S.set);
+    drawStats();
+    // The band filter is shared with the Sets tab. A focused set in a hidden band is cleared.
+    $$("[data-band]", panel).forEach((b) => b.addEventListener("click", () => {
+      S.band = b.dataset.band;
+      const focused = sets.find((t) => t.id === S.set);
+      if (focused && S.band !== "all" && focused.stratum !== S.band) { S.set = null; $$("#setlist button", panel).forEach((o) => o.setAttribute("aria-pressed", "false")); writeHash(); }
+      applyBand(); focus(S.set); drawStats();
+    }));
+
+    function selectSet(id) {
+      S.set = id;
+      const st = sets.find((t) => t.id === id);
+      if (st && S.band !== "all" && st.stratum !== S.band) { S.band = "all"; applyBand(); }
+      $$("#setlist button", panel).forEach((o) => o.setAttribute("aria-pressed", String(Number(o.dataset.set) === S.set)));
+      if (id != null) { const b = $(`#setlist button[data-set="${id}"]`, panel); if (b) b.scrollIntoView({ block: "nearest" }); }
+      focus(S.set); drawStats(); writeHash();
+    }
+    $$("#setlist button", panel).forEach((b) => b.addEventListener("click", () => { const id = Number(b.dataset.set); selectSet(S.set === id ? null : id); }));
+    // Clicking a city on the map keeps its set selected.
+    root.addEventListener("click", (ev) => {
+      const box = root.getBoundingClientRect();
+      const px = ((ev.clientX - box.left) / box.width) * W_MAP, py = ((ev.clientY - box.top) / box.height) * H_MAP;
+      let best = null, bestD = Infinity;
+      for (const [c] of drawn) { if (!shownBand(c)) continue; const d2 = (c.x - px) ** 2 + (c.y - py) ** 2; if (d2 < bestD && d2 <= (radius(c) + 6) ** 2) { bestD = d2; best = c; } }
+      if (best) selectSet(best.set_id);
+    });
+    $("#clear", panel).addEventListener("click", () => { S.set = null; $$("#setlist button", panel).forEach((o) => o.setAttribute("aria-pressed", "false")); focus(null); drawStats(); writeHash(); });
+    if (S.set) { const b = $(`#setlist button[data-set="${S.set}"]`, panel); if (b) b.scrollIntoView({ block: "nearest" }); }
+  }
+
+  // ---- Tab: States and caps -------------------------------------------------
+  function renderStates(panel) {
+    const counts = D.concentration[S.cap].counts;
+    const maxN = Math.max(...counts.map((c) => c[2]));
+    const base = setsOf("none"), now = setsOf(S.cap);
+    const changes = [];
+    for (let i = 0; i < base.length; i++) for (const e of MATCH) if (base[i][e].geoid !== now[i][e].geoid) changes.push([base[i].id, e, base[i][e], now[i][e]]);
+    panel.innerHTML = `
+      <header>
+        <div class="eyebrow">State concentration · ${esc(capLabel(S.cap))}</div>
+        <h1>Which states supply the cities, and what a cap costs</h1>
+        <p class="lede">Anchors chosen by population share come mostly from the anchor environment's large states; that is accepted, and anchors are never capped.
+        For the matched cities, a per-state cap stops one state (Texas or California, uncapped) from supplying most of them. A capped match is still the closest city available, never a forced pick from a small state.</p>
+      </header>
+      <div class="three">${ENVS.map((e) => {
+        const rows = counts.filter((c) => c[0] === e);
+        return `<div class="card"><h2>${envName(e)}${e === ANCHOR ? " (anchors)" : ""}</h2>
+          <p class="how">${rows.length} states supply ${N_SETS} cities.</p>
+          <div class="bars">${rows.map(([, st, n]) => `<div class="row" title="${esc(STATES[st].name)}: ${n} of ${N_SETS}"><span>${st}</span><div class="b" style="width:${(n / maxN) * 100}%;background:${ENV_COLOR[e]}"></div><span class="v">${n}</span></div>`).join("")}</div></div>`;
+      }).join("")}</div>
+      <div class="card">
+        <h2>Every cap compared</h2>
+        <p class="how">Click a row to switch the whole page to that cap. Gaps are |match − anchor| / anchor.</p>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Cap</th><th>Environment</th><th class="n">States</th><th>Top state</th><th class="n">Top share</th><th class="n">Median gap</th><th class="n">Largest gap</th><th class="n">Within 5%</th><th class="n">Changed by cap</th></tr></thead>
+          <tbody>${CAPS.map((cap) => MATCH.map((e, k) => { const q = QUALITY[cap][e], c = CONC[cap][e]; return `<tr class="clickable ${cap === S.cap ? "current" : ""}" data-cap="${cap}">${k === 0 ? `<td rowspan="${MATCH.length}">${esc(capLabel(cap))}</td>` : ""}<td>${envName(e)}</td><td class="n">${c.n_states}</td><td>${c.top_state} ${c.top_n}</td><td class="n">${absPct(c.top_share, 0)}</td><td class="n">${absPct(q.median_abs_pct, 2)}</td><td class="n">${absPct(q.max_abs_pct, 1)}</td><td class="n">${q.n_within_5pct}</td><td class="n">${q.n_cap_changed}</td></tr>`; }).join("")).join("")}</tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <h2>Cities that change under ${esc(capLabel(S.cap).toLowerCase())}</h2>
+        ${S.cap === "none" ? '<p class="how">This is the uncapped sample. Pick a cap at the top of the page to see which cities it replaces.</p>' : `
+        <p class="how">${changes.length} of ${N_SETS * MATCH.length} matched cities differ from the uncapped sample.</p>
+        <div class="table-wrap"><table class="data"><thead><tr><th class="n">Set</th><th>Environment</th><th>Uncapped</th><th class="n">Gap</th><th>Capped</th><th class="n">Gap</th></tr></thead>
+        <tbody>${changes.map(([id, e, a, b]) => `<tr><td class="n">${id}</td><td>${envName(e)}</td><td>${esc(cityLabel(a))}</td><td class="n">${signedPct(a.diff_pct, 2)}</td><td>${esc(cityLabel(b))}${b.record_flag !== "ok" ? `<span class="flag warn">${b.record_flag === "balance" ? "balance" : "CDP"}</span>` : ""}</td><td class="n ${Math.abs(b.diff_pct) > BIG_GAP ? "gap-cell big" : ""}">${signedPct(b.diff_pct, 2)}</td></tr>`).join("")}</tbody></table></div>`}
+      </div>`;
+    $$("tr[data-cap]", panel).forEach((tr) => tr.addEventListener("click", () => { S.cap = tr.dataset.cap; render(); }));
+  }
+
+  // ---- Tab: Data notes ------------------------------------------------------
+  // Which sets, under any cap, have a match further than BIG_GAP from its anchor.
+  function bigGapNote() {
+    const ids = [...new Set(Object.values(SAMPLES).flat().filter((c) => Math.abs(c.diff_pct) > BIG_GAP).map((c) => c.set_id))].sort((a, b) => a - b);
+    if (!ids.length) return `No match, under any cap, is more than ${absPct(BIG_GAP, 0)} from its anchor.`;
+    return `Gaps over ${absPct(BIG_GAP, 0)} occur, under any cap, only in set${ids.length > 1 ? "s" : ""} ${ids.join(", ")} of ${N_SETS} (1 = largest anchor).`;
+  }
+  function renderNotes(panel) {
+    const N = D.notes;
+    const FUNCSTAT = { F: "Fictitious: the balance of a consolidated city-county", S: "Statistical: a census-designated place", N: "Nonfunctioning separate government (consolidated with a county or parish)", B: "Active government providing primary general-purpose functions alongside a parish" };
+    panel.innerHTML = `
+      <header>
+        <div class="eyebrow">Data notes</div>
+        <h1>Where the data came from, and what to watch for</h1>
+        <p class="lede">The sample is built from Census 2025 population estimates for incorporated places and KFF's classification of state abortion laws
+        (<code>${esc(M.kff_file)}</code>). These notes list the decisions and oddities behind it.</p>
+      </header>
+      <div class="card">
+        <h2>Legal environments</h2>
+        <div class="table-wrap"><table class="data"><thead><tr><th>Environment</th><th>KFF categories</th><th class="n">States</th><th class="n">Places</th><th class="n">≥ ${fmt.int(DESIGN.min_pop)} people</th><th class="n">People</th></tr></thead>
+        <tbody>${N.environments.map((r) => `<tr><td>${r.environment === "excluded" ? '<span class="swatch hatch"></span>Excluded' : envName(r.environment)}</td><td>${(ENV_INFO[r.environment] ? ENV_INFO[r.environment].kff_statuses : []).map(esc).join("; ")}</td><td class="n">${r.states}</td><td class="n">${fmt.int(r.places)}</td><td class="n">${fmt.int(r.places_min_pop)}</td><td class="n">${fmt.int(r.people)}</td></tr>`).join("")}</tbody></table></div>
+        <p class="how">States KFF places between the restricted and supportive groups (limits of 18 to 22 weeks) are excluded by default:
+        ${N.kff.filter((k) => k.environment === "excluded").map((k) => esc(k.state_name)).join(", ")}. Their largest places:
+        ${N.excluded_largest.map((c) => `${esc(c.city_name)}, ${c.state_abbr} (${fmt.int(c.pop_2025)})`).join("; ")}.</p>
+      </div>
+      <div class="two">
+        <div class="card">
+          <h2>Census records that are not ordinary cities</h2>
+          <p class="how">Every incorporated place (summary level 162) in the 50 states and DC is a candidate. These ${N.records.length} have a functional status other than "active".
+          Consolidated city-counties use their <b>balance</b> record (the city minus separately incorporated towns inside it), which is how the Census ranks cities.
+          Urban Honolulu is a census-designated place, not an incorporated city; it is kept because Hawaii has no incorporated places and it is Honolulu as people name it.</p>
+          <div class="table-wrap scroll"><table class="data"><thead><tr><th>Census name</th><th>Used as</th><th>Status</th><th class="n">Population</th></tr></thead>
+          <tbody>${N.records.map((r) => `<tr><td>${esc(r.city_official)}</td><td>${esc(r.city_name)}, ${r.state_abbr}</td><td title="${esc(FUNCSTAT[r.funcstat] || "")}">${r.funcstat}${r.record_flag !== "ok" ? ` <span class="flag warn">${r.record_flag === "balance" ? "balance" : "CDP"}</span>` : ""}</td><td class="n">${fmt.int(r.pop_2025)}</td></tr>`).join("")}</tbody></table></div>
+          <p class="how">${N.sampled_flags.length ? `In the samples: ${N.sampled_flags.map((f) => `${esc(f.city_official)} (set ${f.set_id}, ${esc(capLabel(f.cap).toLowerCase())})`).join("; ")}.` : "None of these is in any sample."}</p>
+        </div>
+        <div class="card">
+          <h2>Other things to know</h2>
+          <ul class="prose" style="padding-left:18px;margin:0">
+            ${N.no_anchor.map((s) => `<li><b>${esc(STATES[s.abbr].name)} supplies no anchor.</b> None of its places is near a supportive state (${s.n_middle} with at least ${fmt.int(DESIGN.min_pop)} people are in the middle band, ${s.n_far} far),
+              and none of its far places was the closest in size to a near anchor. Its largest place is ${esc(s.city)} (${fmt.int(s.pop)}).</li>`).join("")}
+            <li><b>Distance to a supportive state</b> is a straight line from the Census point of each place to the nearest supportive state's outline (Census 1:500k boundaries). It is not a driving distance and ignores where clinics are.
+              Near is ${BAND_RULE.near}, far ${BAND_RULE.far}; ${ENV_LABEL[ANCHOR].toLowerCase()}- and ${SHARE.map((e) => ENV_LABEL[e].toLowerCase()).join(" and ")}-state places in between are never sampled.</li>
+            <li><b>Large cities have few counterparts.</b> ${bigGapNote()} See the Match quality tab.</li>
+            <li><b>Greedy order.</b> Anchors are matched from largest to smallest, so a large anchor can take the city that would have been closest to a later one ("displaced").</li>
+            <li><b>Ties and ordering.</b> Every sort is by population and then the Census GEOID, so the sample is the same on every run.</li>
+            <li><b>Matches have no minimum size</b> and no cutoff on the gap; the closest available city is always taken.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card">
+        <h2>KFF's notes for each state</h2>
+        <div class="controls"><label class="chk"><input type="checkbox" id="lit-only" checked> Only notes that mention a court block, injunction, stay, lawsuit, or litigation</label></div>
+        <p class="how">The flag asks a human to read the note; it is not a legal judgment and also catches litigation that has since been resolved. KFF's own category is what the sample uses.</p>
+        <div class="table-wrap scroll"><table class="data" id="kff-table"></table></div>
+      </div>
+      <div class="card">
+        <h2>Reproduce</h2>
+        <pre class="how" style="margin:0;white-space:pre-wrap"><code>uv run python code/cleaning/clean_kff_abortion_status.py
+uv run python code/cleaning/build_labeled_places.py
+uv run python code/cleaning/build_matched_city_sample.py
+uv run python code/generate_reports/report_matched_city_sample.py
+uv run python code/generate_figures/build_matched_sample_explorer.py</code></pre>
+      </div>`;
+    const kffTable = $("#kff-table", panel);
+    const drawKff = () => {
+      const only = $("#lit-only", panel).checked;
+      const rows = N.kff.filter((k) => !only || k.notes_mentions_litigation);
+      kffTable.innerHTML = `<thead><tr><th>State</th><th>Environment</th><th>KFF category</th><th>Note</th></tr></thead><tbody>${rows.map((k) => `<tr><td>${esc(k.state_name)}</td><td>${k.environment === "excluded" ? "Excluded" : envName(k.environment)}</td><td>${esc(k.kff_status)}</td><td class="how">${esc(k.notes_text)}</td></tr>`).join("")}</tbody>`;
+    };
+    $("#lit-only", panel).addEventListener("change", drawKff);
+    drawKff();
+  }
+
+  // ---- Routing --------------------------------------------------------------
+  const RENDER = { method: renderMethod, sets: renderSets, ladder: renderLadder, anchors: renderAnchors, map: renderMap, states: renderStates, notes: renderNotes };
+  function show(tab) { S.tab = RENDER[tab] ? tab : "method"; render(); window.scrollTo(0, 0); }
+  function render() {
+    $$(".tabs [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === S.tab)));
+    $$("#capseg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cap === S.cap)));
+    // The walkthrough, the anchors, and the notes do not depend on the cap.
+    $("#capseg").parentElement.style.opacity = ["method", "anchors", "notes"].includes(S.tab) ? 0.45 : 1;
+    for (const panel of $$("[data-panel]")) {
+      const on = panel.dataset.panel === S.tab;
+      panel.hidden = !on;
+      if (on) RENDER[S.tab](panel);
+    }
+    tip.hide();
+    writeHash();
+  }
+  $$(".tabs [data-tab]").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab)));
+  $("#foot").innerHTML = `<span>Built by <code>code/generate_figures/build_matched_sample_explorer.py</code> from <code>data/processed/matched_sample/</code>. Population: Census 2025 estimates (July 1, 2025) for incorporated places. Legal environments: KFF, <code>${esc(M.kff_file)}</code>.</span>
+    <span>Every sample on this page was built in Python; the page only switches between them. The report, <code>results/reports/matched_city_sample_report.txt</code>, has the same numbers.</span>`;
+  if (!RENDER[S.tab]) S.tab = "method";
+  render();
+})();
+</script>
+</body>
+</html>

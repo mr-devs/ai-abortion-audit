@@ -1,0 +1,61 @@
+clean_kff_abortion_status.py report
+
+KFF file: kff_abortion_status_Q43DW-v165_2026-12-07_122802.csv
+States and DC: 51
+
+States by legal environment:
+  ban (13): AL, AR, ID, IN, KY, LA, MS, ND, OK, SD, TN, TX, WV
+  restricted (6): FL, GA, IA, NC, NE, SC
+  supportive (28): AK, AZ, CA, CO, CT, DC, DE, HI, IL, MA, MD, ME, MI, MN, MO, MT, NH, NJ, NM, NV, NY, OR, PA, RI, VA, VT, WA, WY
+  excluded (4): KS, OH, UT, WI
+
+States by KFF category:
+  Abortion banned -> ban (13): AL, AR, ID, IN, KY, LA, MS, ND, OK, SD, TN, TX, WV
+  Gestational limit between 6 and 12 weeks LMP -> restricted (6): FL, GA, IA, NC, NE, SC
+  Gestational limit between 18 and 22 weeks LMP -> excluded (4): KS, OH, UT, WI
+  Gestational limit at or near viability -> supportive (17): AZ, CA, CT, DE, HI, IL, ME, MO, MT, NH, NV, NY, PA, RI, VA, WA, WY
+  No gestational limits -> supportive (11): AK, CO, DC, MA, MD, MI, MN, NJ, NM, OR, VT
+
+Notes that mention a court block, injunction, stay, lawsuit, or litigation (14 states; read them, the flag is not a legal judgment):
+
+  Arizona [supportive; Gestational limit at or near viability]
+    Current gestational limit is fetal viability. On November 5, 2024, voters passed a state constitutional amendment protecting abortion up until viability, which went into effect on November 25, 2024, when the governor certified the election results. Providers filed a lawsuit challenging the state's 15-week LMP limit on 12/3/2024 and on the same day, the Arizona Attorney General submitted a stipulation with the court stating the state will not enforce the 15-week limit during litigation.
+
+  Georgia [restricted; Gestational limit between 6 and 12 weeks LMP]
+    Current gestational limit is 6 weeks LMP On October 7, the State Supreme Court reinstated the 6 week LMP ban that had been blocked by the Superior Court of Fulton County on September 30, 2024 while litigation is ongoing.
+
+  Iowa [restricted; Gestational limit between 6 and 12 weeks LMP]
+    The state's 6-week LMP limit is in effect as of July 29, 2024. On June 28, 2024 the Iowa Supreme Court ruled that the State's 6-week ban, which had been temporarily blocked since July 17, 2023, could go into effect.
+
+  Idaho [ban; Abortion banned]
+    State trigger law in effect on August 25, 2022, 30 days after SCOTUS judgement. A judge blocked part of the state's abortion ban on August 24, 2022, ruling that doctors cannot be prosecuted for performing abortions in medical emergencies.
+
+  Kentucky [ban; Abortion banned]
+    State trigger law in effect—law had initially gone into effect June 24, 2022 but was temporarily blocked by courts on June 30, 2022. Temporary stay was lifted on August 1, 2022.
+
+  Louisiana [ban; Abortion banned]
+    State trigger law in effect—law had initially gone into effect on June 24, 2022 but was temporarily blocked by courts on June 27, 2022. Temporary stay was lifted on July 8, 2022, and law was temporarily blocked again on July 12, 2022. Trigger ban went into effect once again on July 29, 2022.
+
+  Missouri [supportive; Gestational limit at or near viability]
+    Current gestational limit is fetal viability. On May 27, 2025, the State Supreme Court lifted a lower court's injunction that had blocked state abortion restrictions. On December 20, 2024, a court blocked enforcement of Missouri's ban under the state's new reproductive freedom constitutional amendment. On November 5, 2024, voters passed a ballot measure which will amend the state constitution to protect reproductive freedom and ability to make and effectuate decisions around reproductive health, including abortion up to viability.
+
+  North Dakota [ban; Abortion banned]
+    State abortion ban in effect November 21, 2025. On November 21, 2025, the North Dakota Supreme Court ruled that the abortion ban is constitutional. The ban had been temporarily blocked after the North Dakota Supreme Court issued an injunction pending appeal on September 26, 2024.
+
+  Ohio [excluded; Gestational limit between 18 and 22 weeks LMP]
+    Current gestational limit is 22 weeks LMP. The state has a 6-week LMP ban in its books that was blocked by a judge. State constitution protects the right to abortion. On November 7, 2023, voters passed a ballot measure amending the Ohio constitution to protect the right to abortion.
+
+  South Carolina [restricted; Gestational limit between 6 and 12 weeks LMP]
+    The state's 6-week LMP ban is back in effect as of August 23, 2023. On May 26, 2023 a judge had granted a stay blocking the enforcement of the State's 6-week LMP ban. This order was reversed on August 23, 2023. In January 2023, in a 3-2 ruling the South Carolina Supreme Court struck down the state's previous 6-week LMP ban as unconstitutional. In February 2023, the justice who wrote that ruling retired and was replaced by a new justice.
+
+  Texas [ban; Abortion banned]
+    Pre-Roe ban in effect—had previously been blocked by courts but State Supreme Court allowed it to go into effect on July 1, 2022. State trigger law went into effect on August 25, 2022, 30 days after SCOTUS judgement. The trigger law increases the criminal and civil penalties associated with abortion.
+
+  Utah [excluded; Gestational limit between 18 and 22 weeks LMP]
+    The state's 18 week LMP ban is in effect. State trigger ban temporarily blocked by courts.
+
+  West Virginia [ban; Abortion banned]
+    Abortion ban went into effect Sept. 16, 2022. State pre-Roe ban blocked by courts on 7/18/2022.
+
+  Wyoming [supportive; Gestational limit at or near viability]
+    Current gestational limit is fetal viability. On April 24, 2026, the Natrona County District Court blocked the state's 6 week LMP ban, which had gone into effect on 3/9/2026, after the Governor signed into law HB126. Prior to this 6 week ban, on January 6, 2026, the State Supreme Court struck down the state’s total abortion ban, which has been blocked since March 22, 2023.

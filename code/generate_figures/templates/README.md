@@ -7,6 +7,7 @@ The pilot-4cities templates and their build script are archived in [`../archive-
 
 - [`pilot-scenarios/`](pilot-scenarios/): The template of the pilot-scenarios explorer, with its styles and helpers.
 - [`city-sample/`](city-sample/): The template of the city-sample explorer; it reuses the pilot-scenarios styles and helpers.
+- [`matched-sample/`](matched-sample/): The template of the matched-sample explorer; it reuses the pilot-scenarios styles and helpers.
 - [`vendor/`](vendor/): Pinned, minified copies of the JavaScript libraries the pages inline, so the built pages work offline.
 
 ## Other instructions

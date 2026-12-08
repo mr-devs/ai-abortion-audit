@@ -1,0 +1,51 @@
+build_labeled_places.py report
+
+Census file: sub-est2025_2026-10-05_144244.csv
+TIGER places file: tl_2025_place_2026-10-24_195926.parquet
+State outlines file: cb_2025_us_state_500k_2026-10-24_195929.parquet
+Places (SUMLEV 162): 19,483 in 51 states and DC
+Places with a population estimate of 0: 4
+
+By legal environment:
+             states  places  places_10k_plus     people  largest_place
+environment                                                           
+ban              13    5805              742   50120211        2397315
+restricted        6    3236              471   29634951        1017689
+supportive       28    8030             1632  118002783        8584629
+excluded          4    2412              379   17904482         938396
+
+Miles to the nearest supportive state, places with >= 10,000 people (straight line from the internal point; 0 inside one):
+              count   mean    std  min   10%   25%    50%    75%    max
+environment                                                            
+ban           742.0  206.2  148.4  0.9  22.3  70.4  188.6  313.1  534.1
+restricted    471.0  319.3  249.7  1.2  49.4  93.8  212.4  560.0  828.3
+supportive   1632.0    0.0    0.1  0.0   0.0   0.0    0.0    0.0    2.1
+excluded      379.0   66.3   43.0  0.9  12.1  42.0   55.0   83.3  177.9
+
+Places whose FUNCSTAT is not A (14; see the script Notes):
+  geoid state_abbr                                             city_official                         city_name funcstat        record_flag  pop_2025 environment
+1836003         IN                               Indianapolis city (balance)                      Indianapolis        F            balance    901116         ban
+4752006         TN      Nashville-Davidson metropolitan government (balance)                         Nashville        F            balance    721074         ban
+1150000         DC                                           Washington city                        Washington        N                 ok    693645  supportive
+2148006         KY    Louisville/Jefferson County metro government (balance)                        Louisville        F            balance    641962         ban
+1571550         HI                                        Urban Honolulu CDP                          Honolulu        S unincorporated_cdp    341868  supportive
+2205000         LA                                          Baton Rouge city                       Baton Rouge        B                 ok    222795         ban
+1304204         GA Augusta-Richmond County consolidated government (balance)                           Augusta        F            balance    201999  restricted
+1303440         GA         Athens-Clarke County unified government (balance)                            Athens        F            balance    128612  restricted
+2240735         LA                                            Lafayette city                         Lafayette        B                 ok    123311         ban
+0947515         CT                                    Milford city (balance)                           Milford        F            balance     51215  supportive
+3011397         MT                                Butte-Silver Bow (balance)                             Butte        F            balance     35469  supportive
+2236255         LA                                                Houma city                             Houma        N                 ok     31735         ban
+2071450         KS                                              Tribune city                           Tribune        N                 ok       709    excluded
+2028412         KS               Greeley County unified government (balance) Greeley County unified government        F            balance       380    excluded
+
+Cleaned names that still contain Census wording (5; add it to CITY_NAME_OVERRIDES in toolkit/place_names.py if one is selected):
+  geoid state_abbr                                city_official                                    city_name funcstat record_flag  pop_2025 environment
+1326156         GA        Echols County consolidated government        Echols County consolidated government        A          ok      3685  restricted
+1381128         GA            Webster County unified government            Webster County unified government        A          ok      2369  restricted
+1332528         GA Georgetown-Quitman County unified government Georgetown-Quitman County unified government        A          ok      2254  restricted
+2028412         KS  Greeley County unified government (balance)            Greeley County unified government        F     balance       380    excluded
+0117968         AL                             County Line town                                  County Line        A          ok       332         ban
+
+Places with no TIGER internal point (0):
+  none

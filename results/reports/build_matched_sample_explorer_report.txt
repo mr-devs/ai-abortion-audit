@@ -1,0 +1,17 @@
+build_matched_sample_explorer.py report
+
+Page: matched_sample_explorer.html (0.77 MB)
+Sets: 30 in 15 near/far pairs; anchor environment: restricted
+Caps: none, 10, 6, 4, 3
+  cap none: 90 cities
+  cap 10: 90 cities
+  cap 6: 90 cities
+  cap 4: 90 cities
+  cap 3: 90 cities
+Anchor pool cities: 70
+Slices: 15
+Distance-map places: 1213
+State outlines: 51
+Census records not FUNCSTAT A: 14
+KFF notes: 51
+Matching-example candidates: 300
